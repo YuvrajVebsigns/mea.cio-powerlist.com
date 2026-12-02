@@ -3,14 +3,30 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+  ArrowRight,
+  ArrowUpLeft,
+  ArrowUpRight,
+  CalendarDays,
+  MessageCircle,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import useScrollAnimation from '../../../hooks/useScrollAnimation';
+import BlogLoadingSpinner from '@/components/BlogLoadingSpinner';
 import BlogCommentsPanel from '@/components/BlogCommentsPanel';
+import {
+  FALLBACK_BLOG_IMAGE,
+  getWebsiteBlogAuthorName,
+  getWebsiteBlogDescription,
+  getWebsiteBlogImage,
+} from '@/lib/blogs';
 import {
   fetchWebsiteBlogBySlug,
   type WebsiteBlogContentBlock,
   type WebsiteBlogDetailItem,
+  type WebsiteBlogItem,
+  fetchWebsiteBlogs,
 } from '@/services/blogs.service';
 
 function AnimatedBlock({
@@ -46,20 +62,70 @@ function formatPublishedDate(value?: string) {
   });
 }
 
-function getBlogImage(blog?: WebsiteBlogDetailItem | null) {
-  return blog?.featureImage || blog?.seo?.ogImage || '/assets/blogs/blog-1.webp';
-}
-
-function getBlogCategory(blog?: WebsiteBlogDetailItem | null) {
-  return blog?.websites?.[0]?.name || blog?.tags?.[0] || 'Blog';
-}
-
 function getBlogContentBlocks(blog?: WebsiteBlogDetailItem | null) {
   return Array.isArray(blog?.content?.blocks) ? blog.content.blocks : [];
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function getRecordString(value: unknown, keys: string[]) {
+  if (!isObject(value)) return null;
+
+  for (const key of keys) {
+    const candidate = value[key];
+    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim();
+
+    if (isObject(candidate)) {
+      for (const nestedKey of [
+        'url',
+        'src',
+        'path',
+        'medium',
+        'large',
+        'original',
+        'imageUrl',
+        'name',
+        'label',
+      ]) {
+        const nestedValue = candidate[nestedKey];
+        if (typeof nestedValue === 'string' && nestedValue.trim()) return nestedValue.trim();
+      }
+    }
+  }
+
+  return null;
+}
+
+function getAuthorImage(author: WebsiteBlogDetailItem['author']) {
+  return (
+    getRecordString(author, [
+      'profileImage',
+      'profileImageUrl',
+      'profilePicture',
+      'avatar',
+      'avatarUrl',
+      'image',
+      'imageUrl',
+      'photo',
+      'photoUrl',
+      'picture',
+    ]) ?? getRecordString(author?.profile, ['image', 'imageUrl', 'photo', 'avatar', 'picture'])
+  );
+}
+
+function getAuthorLinkedIn(author: WebsiteBlogDetailItem['author']) {
+  const socialLinks = isObject(author?.socialLinks) ? author.socialLinks : author?.social;
+  const url =
+    getRecordString(author, ['linkedinUrl', 'linkedInUrl', 'linkedin', 'linkedIn']) ??
+    getRecordString(socialLinks, ['linkedin', 'linkedIn']);
+
+  if (!url) return null;
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  if (url.startsWith('www.')) return `https://${url}`;
+
+  return null;
 }
 
 function renderBlock(block: WebsiteBlogContentBlock | null | undefined, index: number) {
@@ -161,6 +227,16 @@ export default function BlogDetailsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showShareOptions, setShowShareOptions] = useState(false);
+  const [showComments, setShowComments] = useState(false);
+  const [showAuthorCard, setShowAuthorCard] = useState(false);
+  const [authorPosts, setAuthorPosts] = useState<WebsiteBlogItem[]>([]);
+  const [authorPostsLoadedFor, setAuthorPostsLoadedFor] = useState<string | null>(null);
+  const [isLoadingAuthorPosts, setIsLoadingAuthorPosts] = useState(false);
+  const [authorPostsError, setAuthorPostsError] = useState<string | null>(null);
+  const commentsButtonRef = useRef<HTMLButtonElement>(null);
+  const commentsCardRef = useRef<HTMLElement>(null);
+  const authorButtonRef = useRef<HTMLButtonElement>(null);
+  const authorCardRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -176,6 +252,11 @@ export default function BlogDetailsPage() {
 
       setIsLoading(true);
       setError(null);
+      setShowComments(false);
+      setShowAuthorCard(false);
+      setAuthorPosts([]);
+      setAuthorPostsLoadedFor(null);
+      setAuthorPostsError(null);
 
       try {
         const response = await fetchWebsiteBlogBySlug(slug);
@@ -203,10 +284,81 @@ export default function BlogDetailsPage() {
     };
   }, [slug]);
 
+  useEffect(() => {
+    if (!showComments) return;
+
+    function handleOutsidePointerDown(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (
+        commentsButtonRef.current?.contains(target) ||
+        commentsCardRef.current?.contains(target)
+      ) {
+        return;
+      }
+
+      setShowComments(false);
+    }
+
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown);
+  }, [showComments]);
+
+  useEffect(() => {
+    if (!showAuthorCard || !blog?.author?.id || authorPostsLoadedFor === blog.author.id) return;
+
+    const authorId = blog.author.id;
+    let isMounted = true;
+
+    async function loadAuthorPosts() {
+      setIsLoadingAuthorPosts(true);
+      setAuthorPostsError(null);
+
+      try {
+        const response = await fetchWebsiteBlogs(1, 100);
+        const relatedPosts = response.data.data.filter((post) => post.author?.id === authorId);
+
+        if (isMounted) {
+          setAuthorPosts(relatedPosts);
+          setAuthorPostsLoadedFor(authorId);
+        }
+      } catch {
+        if (isMounted) {
+          setAuthorPostsError('Unable to load more articles right now.');
+        }
+      } finally {
+        if (isMounted) setIsLoadingAuthorPosts(false);
+      }
+    }
+
+    void loadAuthorPosts();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [showAuthorCard, blog?.author?.id, authorPostsLoadedFor]);
+
+  useEffect(() => {
+    if (!showAuthorCard) return;
+
+    function handleOutsideAuthorPointerDown(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (authorButtonRef.current?.contains(target) || authorCardRef.current?.contains(target)) {
+        return;
+      }
+
+      setShowAuthorCard(false);
+    }
+
+    document.addEventListener('pointerdown', handleOutsideAuthorPointerDown);
+    return () => document.removeEventListener('pointerdown', handleOutsideAuthorPointerDown);
+  }, [showAuthorCard]);
+
   if (isLoading) {
     return (
-      <main className="blog-detail-page">
-        <p style={{ padding: '80px 20px', textAlign: 'center' }}>Loading blog...</p>
+      <main className="blog-detail-page blog-detail-page--loading">
+        <BlogLoadingSpinner label="Loading blog" />
       </main>
     );
   }
@@ -235,9 +387,29 @@ export default function BlogDetailsPage() {
   }
 
   const displayTitle = blog.title;
-  const displayCategory = getBlogCategory(blog);
   const displayDate = formatPublishedDate(blog.publishedAt);
-  const displayImage = getBlogImage(blog);
+  const displayAuthor = getWebsiteBlogAuthorName(blog);
+  const authorImage = getAuthorImage(blog.author);
+  const authorDesignation = getRecordString(blog.author, [
+    'jobTitle',
+    'designation',
+    'position',
+    'role',
+    'title',
+  ]);
+  const authorCompany = getRecordString(blog.author, [
+    'company',
+    'companyName',
+    'organization',
+    'organizationName',
+  ]);
+  const authorLinkedInUrl = getAuthorLinkedIn(blog.author);
+  const authorInitial = displayAuthor?.trim().charAt(0).toUpperCase() || '?';
+  const otherAuthorPosts = authorPosts.filter(
+    (post) => post.id !== blog.id && post.author?.id === blog.author?.id,
+  );
+  const displayDescription = getWebsiteBlogDescription(blog);
+  const displayImage = getWebsiteBlogImage(blog);
   const contentBlocks = getBlogContentBlocks(blog);
   const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/blog/${slug}` : '';
 
@@ -298,6 +470,11 @@ export default function BlogDetailsPage() {
             priority
             className="blogpage-media-image"
             unoptimized
+            onError={(event) => {
+              if (event.currentTarget.getAttribute('src') !== FALLBACK_BLOG_IMAGE) {
+                event.currentTarget.src = FALLBACK_BLOG_IMAGE;
+              }
+            }}
           />
         </AnimatedBlock>
 
@@ -307,15 +484,218 @@ export default function BlogDetailsPage() {
             animationClass="animate-fade-in-left"
             initialTransform="translateX(-24px)"
           >
-            <div className="blogpage-meta">
-              <span className="blogpage-category">{displayCategory}</span>
+            <div className="blog-detail-title-row">
+              <h1 className="blogpage-title">{displayTitle}</h1>
+              <div className="blog-detail-comments-control">
+                <button
+                  type="button"
+                  ref={commentsButtonRef}
+                  className="blog-detail-comments-toggle"
+                  aria-label={showComments ? 'Hide comments' : 'Show comments'}
+                  aria-expanded={showComments}
+                  aria-controls="blog-comments-card"
+                  onClick={() => {
+                    setShowAuthorCard(false);
+                    setShowComments((current) => !current);
+                  }}
+                >
+                  <MessageCircle size={20} aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
-            <h1 className="blogpage-title">{displayTitle}</h1>
+            <aside
+              id="blog-comments-card"
+              ref={commentsCardRef}
+              className="blog-comments-side-card blog-detail-comments-popover"
+              hidden={!showComments}
+            >
+              {showComments ? (
+                <>
+                  <div className="blog-comments-card-header">
+                    <h3 className="blog-comments-side-card-title">Comments</h3>
+                    <button
+                      type="button"
+                      className="blog-comments-card-close"
+                      aria-label="Close comments"
+                      onClick={() => setShowComments(false)}
+                    >
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                  {blog.id ? (
+                    <BlogCommentsPanel blogId={String(blog.id)} />
+                  ) : (
+                    <p>No comments available.</p>
+                  )}
+                </>
+              ) : null}
+            </aside>
 
-            {displayDate ? (
-              <div className="blogpage-meta" style={{ marginBottom: '18px' }}>
-                Published on {displayDate}
+            <aside
+              id="blog-author-card"
+              ref={authorCardRef}
+              className="blog-author-card blog-author-card--detail blog-detail-author-popover"
+              hidden={!showAuthorCard}
+              aria-label={`${displayAuthor || 'Author'} author profile`}
+            >
+              {showAuthorCard ? (
+                <>
+                  <header className="blog-author-card-header">
+                    <div className="blog-author-card-portrait">
+                      <svg
+                        className="blog-author-card-portrait-accent"
+                        viewBox="0 0 95 100"
+                        aria-hidden="true"
+                      >
+                        <path d="M 2 88 V 29 C 2 14 14 2 29 2 H 83" />
+                      </svg>
+                      <span className="blog-author-card-avatar blog-author-card-avatar--initials">
+                        {authorInitial}
+                      </span>
+                      {authorImage ? (
+                        <Image
+                          className="blog-author-card-avatar"
+                          src={authorImage}
+                          alt={displayAuthor || 'Blog author'}
+                          width={180}
+                          height={180}
+                          unoptimized
+                          onError={(event) => {
+                            event.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : null}
+                    </div>
+                    <div className="blog-author-card-identity">
+                      <h2 className="blog-author-card-name">{displayAuthor || 'Blog author'}</h2>
+                      <div className="blog-author-card-meta">
+                        <p>
+                          {authorDesignation && authorCompany ? (
+                            <>
+                              <span>{authorDesignation} at </span>
+                              <strong className="blog-author-card-company">{authorCompany}</strong>
+                            </>
+                          ) : (
+                            <>
+                              {authorDesignation ? <span>{authorDesignation}</span> : null}
+                              {authorCompany ? (
+                                <strong className="blog-author-card-company">
+                                  {authorCompany}
+                                </strong>
+                              ) : null}
+                              {!authorDesignation && !authorCompany
+                                ? 'CIO Crown Contributor'
+                                : null}
+                            </>
+                          )}
+                        </p>
+                      </div>
+                      {authorLinkedInUrl ? (
+                        <a
+                          className="blog-author-card-linkedin"
+                          href={authorLinkedInUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Open ${displayAuthor || 'Author'} on LinkedIn`}
+                        >
+                          <span className="blog-author-card-linkedin-icon" aria-hidden="true">
+                            in
+                          </span>
+                        </a>
+                      ) : null}
+                    </div>
+                    <button
+                      type="button"
+                      className="blog-author-card-close"
+                      aria-label="Close author details"
+                      onClick={() => setShowAuthorCard(false)}
+                    >
+                      <X size={18} aria-hidden="true" />
+                    </button>
+                  </header>
+
+                  <svg
+                    className="blog-author-card-detail-decoration"
+                    viewBox="0 0 370 110"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <path d="M 0 110 C 76 72, 230 58, 370 0 L 370 110 Z" fill="#f8e5e9" />
+                    <path d="M 143 110 C 216 75, 314 38, 370 20 L 370 110 Z" fill="#e5ae32" />
+                    <path d="M 163 110 C 236 77, 322 45, 370 27 L 370 110 Z" fill="#a40023" />
+                  </svg>
+
+                  <div className="blog-author-card-more">
+                    <h3>Latest insights</h3>
+                    {isLoadingAuthorPosts ? (
+                      <p className="blog-author-card-status">Loading articles...</p>
+                    ) : authorPostsError ? (
+                      <p className="blog-author-card-status">{authorPostsError}</p>
+                    ) : otherAuthorPosts.length > 0 ? (
+                      otherAuthorPosts.slice(0, 4).map((post) => (
+                        <Link
+                          key={post.id}
+                          className="blog-author-card-post"
+                          href={`/blog/${post.slug}`}
+                        >
+                          <span className="blog-author-card-post-content">
+                            <strong>{post.title}</strong>
+                            {post.publishedAt ? (
+                              <small>
+                                <CalendarDays size={16} aria-hidden="true" />
+                                <span>{formatPublishedDate(post.publishedAt)}</span>
+                              </small>
+                            ) : null}
+                          </span>
+                          <span className="blog-author-card-post-arrow" aria-hidden="true">
+                            <ArrowRight size={22} />
+                          </span>
+                        </Link>
+                      ))
+                    ) : null}
+                    {!isLoadingAuthorPosts && !authorPostsError && otherAuthorPosts.length === 0 ? (
+                      <p className="blog-author-card-status">
+                        No other articles are available yet.
+                      </p>
+                    ) : null}
+                    <Link className="blog-author-card-all-posts" href="/blog">
+                      <span>View All Posts</span>
+                      <ArrowRight size={26} aria-hidden="true" />
+                    </Link>
+                  </div>
+                </>
+              ) : null}
+            </aside>
+
+            {displayDescription ? (
+              <p className="blog-detail-description">{displayDescription}</p>
+            ) : null}
+
+            {displayDate || displayAuthor ? (
+              <div className="blog-detail-byline">
+                {displayDate ? (
+                  <div className="blogpage-meta">Published on {displayDate}</div>
+                ) : null}
+                {displayAuthor ? (
+                  <div className="blog-detail-author">
+                    By{' '}
+                    <button
+                      type="button"
+                      ref={authorButtonRef}
+                      className="blog-author-trigger"
+                      aria-label={`Show details for ${displayAuthor}`}
+                      aria-expanded={showAuthorCard}
+                      aria-controls="blog-author-card"
+                      onClick={() => {
+                        setShowComments(false);
+                        setShowAuthorCard((current) => !current);
+                      }}
+                    >
+                      {displayAuthor}
+                    </button>
+                  </div>
+                ) : null}
               </div>
             ) : null}
 
@@ -421,16 +801,6 @@ export default function BlogDetailsPage() {
               </AnimatedBlock>
             </div>
           </AnimatedBlock>
-
-          <aside className="blog-comments-side-card">
-            <h3 className="blog-comments-side-card-title">Comments</h3>
-
-            {blog.id ? (
-              <BlogCommentsPanel blogId={String(blog.id)} />
-            ) : (
-              <p>No comments available.</p>
-            )}
-          </aside>
         </div>
       </article>
     </main>

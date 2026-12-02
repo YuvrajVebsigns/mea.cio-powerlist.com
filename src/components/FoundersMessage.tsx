@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 // import { useRef } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { FaLinkedinIn } from 'react-icons/fa';
 import { useScrollAnimation } from '@/hooks/useScrollAnimation';
 
 export default function FoundersMessage() {
@@ -45,12 +46,13 @@ export default function FoundersMessage() {
 
           {/* DESCRIPTION */}
           <p className="founder-description">
-            At CORE Media, our purpose has always been to create meaningful platforms that bring
-            together technology leaders, enterprises, innovators, and solution providers to exchange
-            ideas, build trusted relationships, and unlock new business opportunities. As the B2B
-            technology landscape continues to evolve, we remain committed to creating experiences
-            that inspire collaboration, encourage innovation, and deliver measurable value for every
-            stakeholder.
+            In this dynamic modern economy, CIOs and Digital Business Leaders are the visionaries
+            shaping the course of businesses. This narrative underscores the pivotal role of CIOs in
+            driving revenue expansion, enhancing customer experiences, and spearheading strategic
+            metamorphosis that extends beyond conventional IT functions.{' '}
+            <Link href="/foundermessage" className="founder-readmore-btn">
+              Read more
+            </Link>
           </p>
 
           {/* QUOTE */}
@@ -61,16 +63,21 @@ export default function FoundersMessage() {
             </p>
           </blockquote> */}
 
-          <div className="founder-readmore-wrap">
-            <Link href="/foundermessage" className="founder-readmore-btn">
-              Read more
-            </Link>
-          </div>
-
           {/* AUTHOR */}
           <div className="founder-author">
-            <h3>Anoop Mathur</h3>
-            <span>Founder, CORE MEDIA</span>
+            <div>
+              <h3>Anoop Mathur</h3>
+              <span>Founder, CXO Capital</span>
+            </div>
+            <a
+              href="https://www.linkedin.com/in/mathuranoop/"
+              className="founder-linkedin"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Anoop Mathur on LinkedIn"
+            >
+              <FaLinkedinIn size={18} aria-hidden="true" />
+            </a>
           </div>
 
           {/* BUTTON */}

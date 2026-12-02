@@ -22,6 +22,7 @@ function getSafeImageSrc(item: WebsiteEvent): string {
 export default function EventsPage() {
   const [events, setEvents] = useState<WebsiteEvent[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -29,11 +30,19 @@ export default function EventsPage() {
     async function loadEvents() {
       setIsLoading(true);
 
-      const data = await fetchWebsiteEvents();
-
-      if (isMounted) {
-        setEvents(Array.isArray(data) ? data : []);
-        setIsLoading(false);
+      try {
+        const data = await fetchWebsiteEvents();
+        if (isMounted) {
+          setEvents(Array.isArray(data) ? data : []);
+        }
+      } catch {
+        if (isMounted) {
+          setLoadError('Unable to load events. Please try again later.');
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
     }
 
@@ -113,9 +122,13 @@ export default function EventsPage() {
       <section className="project-section">
         <div className="project-container">
           {isLoading ? (
-            <div className="events-loading" style={{ padding: '60px 20px', textAlign: 'center' }}>
-              Loading events…
+            <div className="events-loading" role="status" aria-label="Loading events">
+              <span className="events-loading-spinner" aria-hidden="true" />
             </div>
+          ) : loadError ? (
+            <p className="events-error" role="alert">
+              {loadError}
+            </p>
           ) : events && events.length > 0 ? (
             <div className="project-grid">
               {events.map((item: WebsiteEvent, index: number) => {
@@ -163,8 +176,14 @@ export default function EventsPage() {
               })}
             </div>
           ) : (
-            <div className="events-empty" style={{ padding: '60px 20px', textAlign: 'center' }}>
-              No events available at the moment.
+            <div className="events-empty">
+              <Image
+                src="/assets/events/noevents.webp"
+                alt="No events available"
+                width={400}
+                height={400}
+                className="events-empty-image"
+              />
             </div>
           )}
         </div>

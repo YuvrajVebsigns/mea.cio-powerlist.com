@@ -322,6 +322,8 @@ type EventItem = WebsiteEvent;
 
 export default function RegisterPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(true);
+  const [eventsLoadError, setEventsLoadError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [country, setCountry] = useState<Country>('IN');
@@ -341,9 +343,30 @@ export default function RegisterPage() {
   }>({});
 
   useEffect(() => {
-    fetchWebsiteEvents()
-      .then((data: WebsiteEvent[]) => setEvents(data))
-      .catch(() => setEvents([]));
+    let isMounted = true;
+
+    async function loadEvents() {
+      try {
+        const data = await fetchWebsiteEvents();
+        if (isMounted) {
+          setEvents(Array.isArray(data) ? data : []);
+        }
+      } catch {
+        if (isMounted) {
+          setEventsLoadError('Unable to load events. Please try again later.');
+        }
+      } finally {
+        if (isMounted) {
+          setEventsLoading(false);
+        }
+      }
+    }
+
+    void loadEvents();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -438,195 +461,225 @@ export default function RegisterPage() {
   return (
     <section className="registration-section">
       <div className="registration-container">
-        <div className="registration-wrapper">
-          {popupMessage ? (
-            <div className="registration-popup" role="status" aria-live="polite">
-              <span className="registration-popup-dot" aria-hidden="true" />
-              <p>{popupMessage}</p>
-              <button
-                type="button"
-                onClick={() => setPopupMessage(null)}
-                aria-label="Close message"
-              >
-                ×
-              </button>
+        <div
+          className={`registration-wrapper${
+            eventsLoading || eventsLoadError || events.length === 0
+              ? ' registration-wrapper--status'
+              : ''
+          }`}
+        >
+          {eventsLoading ? (
+            <div className="registration-event-state" role="status" aria-label="Loading events">
+              <span className="events-loading-spinner" aria-hidden="true" />
             </div>
-          ) : null}
-
-          <h2 className="registration-title">Event Registration</h2>
-
-          <form onSubmit={handleSubmit} className="registration-form">
-            <label className="registration-label">
-              Name*
-              <input
-                type="text"
-                placeholder="Full name"
-                value={name}
-                pattern="^[A-Za-z\s]+$"
-                title="Only alphabets are allowed"
-                onInput={(e) => {
-                  e.currentTarget.value = e.currentTarget.value.replace(/[^A-Za-z\s]/g, '');
-                }}
-                onChange={(e) => {
-                  setName(e.target.value);
-
-                  if (errors.name) {
-                    setErrors({
-                      ...errors,
-                      name: undefined,
-                    });
-                  }
-                }}
-              />
-              {errors.name && <div className="registration-error">{errors.name}</div>}
-            </label>
-
-            <label className="registration-label">
-              Email*
-              <input
-                type="email"
-                placeholder="your@company.com"
-                value={email}
-                pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
-                title="Enter a valid email address"
-                onChange={(e) => {
-                  setEmail(e.target.value);
-
-                  if (errors.email) {
-                    setErrors({
-                      ...errors,
-                      email: undefined,
-                    });
-                  }
-                }}
-              />
-              {errors.email && <div className="registration-error">{errors.email}</div>}
-            </label>
-
-            <label className="registration-label" htmlFor="registration-country-code">
-              Country Code*
-              <CountryCodeSelect
-                id="registration-country-code"
-                value={country}
-                disabled={loading}
-                onChange={(nextCountry) => {
-                  setCountry(nextCountry ?? 'IN');
-
-                  if (errors.countryCode) {
-                    setErrors({
-                      ...errors,
-                      countryCode: undefined,
-                    });
-                  }
-                }}
-              />
-              {errors.countryCode && <div className="registration-error">{errors.countryCode}</div>}
-            </label>
-
-            <label className="registration-label">
-              Phone Number*
-              <input
-                type="tel"
-                name="phoneNumber"
-                placeholder="9876543210"
-                value={phone}
-                inputMode="numeric"
-                maxLength={10}
-                pattern="[0-9]{10}"
-                title="Enter exactly 10 digit phone number"
-                onInput={(e) => {
-                  e.currentTarget.value = e.currentTarget.value.replace(/[^0-9]/g, '').slice(0, 10);
-                }}
-                onChange={(e) => {
-                  setPhone(e.target.value);
-
-                  if (errors.phone) {
-                    setErrors({
-                      ...errors,
-                      phone: undefined,
-                    });
-                  }
-                }}
-              />
-              {errors.phone && <div className="registration-error">{errors.phone}</div>}
-            </label>
-
-            <label className="registration-label">
-              Organization*
-              <input
-                type="text"
-                placeholder="Company name"
-                value={organization}
-                required
-                onChange={(e) => {
-                  setOrganization(e.target.value);
-
-                  if (errors.organization) {
-                    setErrors({
-                      ...errors,
-                      organization: undefined,
-                    });
-                  }
-                }}
-              />
-              {errors.organization && (
-                <div className="registration-error">{errors.organization}</div>
-              )}
-            </label>
-
-            <label className="registration-label">
-              Select Event*
-              <select
-                value={selectedEvent}
-                onChange={(e) => {
-                  setSelectedEvent(e.target.value || '');
-
-                  if (errors.selectedEvent) {
-                    setErrors({
-                      ...errors,
-                      selectedEvent: undefined,
-                    });
-                  }
-                }}
-              >
-                <option value="">-- Select an event --</option>
-
-                {events.map((ev) => (
-                  <option key={ev.id} value={ev.id}>
-                    {ev.title}
-                  </option>
-                ))}
-              </select>
-              {errors.selectedEvent && (
-                <div className="registration-error">{errors.selectedEvent}</div>
-              )}
-            </label>
-
-            <div className="registration-button-wrap">
-              <button
-                type="submit"
-                className="registration-btn"
-                disabled={
-                  loading ||
-                  !!errors.name ||
-                  !!errors.email ||
-                  !!errors.countryCode ||
-                  !!errors.phone ||
-                  !!errors.organization ||
-                  !!errors.selectedEvent ||
-                  !name ||
-                  !email ||
-                  !country ||
-                  !getDialCodeFromCountry(country) ||
-                  phone.length !== 10 ||
-                  !organization.trim() ||
-                  !selectedEvent
-                }
-              >
-                {loading ? 'Submitting...' : 'Submit Registration'}
-              </button>
+          ) : eventsLoadError ? (
+            <div className="registration-event-state" role="alert">
+              <h2 className="registration-closed-title">Events unavailable</h2>
+              <p className="registration-closed-message">{eventsLoadError}</p>
             </div>
-          </form>
+          ) : events.length === 0 ? (
+            <div className="registration-event-state" role="status">
+              <h2 className="registration-closed-title">Registration Closed</h2>
+              <p className="registration-closed-message">
+                There are no events open for registration right now. Please check back soon.
+              </p>
+            </div>
+          ) : (
+            <>
+              {popupMessage ? (
+                <div className="registration-popup" role="status" aria-live="polite">
+                  <span className="registration-popup-dot" aria-hidden="true" />
+                  <p>{popupMessage}</p>
+                  <button
+                    type="button"
+                    onClick={() => setPopupMessage(null)}
+                    aria-label="Close message"
+                  >
+                    ×
+                  </button>
+                </div>
+              ) : null}
+
+              <h2 className="registration-title">Event Registration</h2>
+
+              <form onSubmit={handleSubmit} className="registration-form">
+                <label className="registration-label">
+                  Name*
+                  <input
+                    type="text"
+                    placeholder="Full name"
+                    value={name}
+                    pattern="^[A-Za-z\s]+$"
+                    title="Only alphabets are allowed"
+                    onInput={(e) => {
+                      e.currentTarget.value = e.currentTarget.value.replace(/[^A-Za-z\s]/g, '');
+                    }}
+                    onChange={(e) => {
+                      setName(e.target.value);
+
+                      if (errors.name) {
+                        setErrors({
+                          ...errors,
+                          name: undefined,
+                        });
+                      }
+                    }}
+                  />
+                  {errors.name && <div className="registration-error">{errors.name}</div>}
+                </label>
+
+                <label className="registration-label">
+                  Email*
+                  <input
+                    type="email"
+                    placeholder="your@company.com"
+                    value={email}
+                    pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
+                    title="Enter a valid email address"
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+
+                      if (errors.email) {
+                        setErrors({
+                          ...errors,
+                          email: undefined,
+                        });
+                      }
+                    }}
+                  />
+                  {errors.email && <div className="registration-error">{errors.email}</div>}
+                </label>
+
+                <label className="registration-label" htmlFor="registration-country-code">
+                  Country Code*
+                  <CountryCodeSelect
+                    id="registration-country-code"
+                    value={country}
+                    disabled={loading}
+                    onChange={(nextCountry) => {
+                      setCountry(nextCountry ?? 'IN');
+
+                      if (errors.countryCode) {
+                        setErrors({
+                          ...errors,
+                          countryCode: undefined,
+                        });
+                      }
+                    }}
+                  />
+                  {errors.countryCode && (
+                    <div className="registration-error">{errors.countryCode}</div>
+                  )}
+                </label>
+
+                <label className="registration-label">
+                  Phone Number*
+                  <input
+                    type="tel"
+                    name="phoneNumber"
+                    placeholder="9876543210"
+                    value={phone}
+                    inputMode="numeric"
+                    maxLength={10}
+                    pattern="[0-9]{10}"
+                    title="Enter exactly 10 digit phone number"
+                    onInput={(e) => {
+                      e.currentTarget.value = e.currentTarget.value
+                        .replace(/[^0-9]/g, '')
+                        .slice(0, 10);
+                    }}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+
+                      if (errors.phone) {
+                        setErrors({
+                          ...errors,
+                          phone: undefined,
+                        });
+                      }
+                    }}
+                  />
+                  {errors.phone && <div className="registration-error">{errors.phone}</div>}
+                </label>
+
+                <label className="registration-label">
+                  Organization*
+                  <input
+                    type="text"
+                    placeholder="Company name"
+                    value={organization}
+                    required
+                    onChange={(e) => {
+                      setOrganization(e.target.value);
+
+                      if (errors.organization) {
+                        setErrors({
+                          ...errors,
+                          organization: undefined,
+                        });
+                      }
+                    }}
+                  />
+                  {errors.organization && (
+                    <div className="registration-error">{errors.organization}</div>
+                  )}
+                </label>
+
+                <label className="registration-label">
+                  Select Event*
+                  <select
+                    value={selectedEvent}
+                    onChange={(e) => {
+                      setSelectedEvent(e.target.value || '');
+
+                      if (errors.selectedEvent) {
+                        setErrors({
+                          ...errors,
+                          selectedEvent: undefined,
+                        });
+                      }
+                    }}
+                  >
+                    <option value="">-- Select an event --</option>
+
+                    {events.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.title}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.selectedEvent && (
+                    <div className="registration-error">{errors.selectedEvent}</div>
+                  )}
+                </label>
+
+                <div className="registration-button-wrap">
+                  <button
+                    type="submit"
+                    className="registration-btn"
+                    disabled={
+                      loading ||
+                      !!errors.name ||
+                      !!errors.email ||
+                      !!errors.countryCode ||
+                      !!errors.phone ||
+                      !!errors.organization ||
+                      !!errors.selectedEvent ||
+                      !name ||
+                      !email ||
+                      !country ||
+                      !getDialCodeFromCountry(country) ||
+                      phone.length !== 10 ||
+                      !organization.trim() ||
+                      !selectedEvent
+                    }
+                  >
+                    {loading ? 'Submitting...' : 'Submit Registration'}
+                  </button>
+                </div>
+              </form>
+            </>
+          )}
         </div>
       </div>
     </section>

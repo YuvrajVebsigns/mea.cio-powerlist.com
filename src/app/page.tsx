@@ -2,10 +2,10 @@ import HeroSection from '@/components/HeroSection';
 import FoundersMessage from '@/components/FoundersMessage';
 import ExpertiseSection from '@/components/ExpertiseSection';
 // import KeyClient from '@/components/KeyClient';
-import ProjectsSection from '@/components/ProjectsSection';
 // import FAQSection from '@/components/FAQSection';
 import ContactSection from '@/components/ContactSection';
 import BlogsSection from '@/components/BlogsSection';
+import ICTLeadersSection from '@/components/ICTLeadersSection';
 // import DialoguesSection from '@/components/DialoguesSection';
 // import CIOPowerListProcess from '@/components/Process';
 
@@ -19,12 +19,13 @@ export default function Home() {
       {/* <TeamSection /> */}
       {/* <KeyClient /> */}
       {/* <CIOPowerListProcess /> */}
-      <ProjectsSection />
+      {/*Events <ProjectsSection /> */}
       {/* <ResearchSection />
       <Brands /> */}
       {/* <FAQSection /> */}
 
       <BlogsSection />
+      <ICTLeadersSection />
 
       {/* <DialoguesSection /> */}
       <ContactSection />

@@ -1,7 +1,6 @@
 'use client';
 
 import { useScrollAnimation } from '@/hooks/useScrollAnimation';
-import Image from 'next/image';
 
 export default function AboutUsSection() {
   const sectionRef = useScrollAnimation<HTMLDivElement>({
@@ -55,8 +54,8 @@ export default function AboutUsSection() {
   return (
     <section ref={sectionRef} className="aboutus-section">
       <div className="aboutus-container">
-        <div className="aboutus-heading">
-          <div className="aboutus-label">
+        {/* <div className="aboutus-heading"> */}
+        {/* <div className="aboutus-label">
             <Image
               src="/assets/icon.png"
               alt="About Us"
@@ -66,21 +65,21 @@ export default function AboutUsSection() {
             />
 
             <span className="aboutus-label-text">CIO POWERLIST MEA</span>
-          </div>
+          </div> */}
 
-          {/* <h2 className="aboutus-title">About Us</h2> */}
-        </div>
+        {/* <h2 className="aboutus-title">About Us</h2> */}
+        {/* </div> */}
 
-        <div className="aboutus-info-section">
-          <div className="aboutus-info-left">
+        {/* <div className="aboutus-info-section"> */}
+        {/* <div className="aboutus-info-left">
             <p>
               The rapid advancement of cutting-edge technologies is intensifying competition across
               the ICT landscape, both locally and globally. As markets become more competitive,
               visionary leadership is crucial for growth and sustainability.
             </p>
-          </div>
+          </div> */}
 
-          <div className="aboutus-info-right">
+        {/* <div className="aboutus-info-right">
             <h3>What is CIO Power List MEA?</h3>
 
             <p>
@@ -96,8 +95,10 @@ export default function AboutUsSection() {
               are advancing innovation, setting new industry standards, and seizing emerging
               opportunities to fuel business growth.
             </p>
-          </div>
-        </div>
+          </div> */}
+        {/* </div> */}
+
+        <h2 className="aboutus-offerings-title">What the platform offers</h2>
 
         <div className="aboutus-grid">
           {cards.map((card, index) => (

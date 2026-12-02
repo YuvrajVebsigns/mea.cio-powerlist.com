@@ -305,18 +305,16 @@ import { ArrowUpRight, Heart, MessageCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useScrollAnimation } from '@/hooks/useScrollAnimation';
 import {
+  FALLBACK_BLOG_IMAGE,
+  getWebsiteBlogAuthorName,
+  getWebsiteBlogDescription,
+  getWebsiteBlogImage,
+} from '@/lib/blogs';
+import {
   fetchWebsiteBlogs,
   submitWebsiteBlogLike,
   type WebsiteBlogItem,
 } from '@/services/blogs.service';
-
-function getBlogCategory(blog: WebsiteBlogItem) {
-  return blog.websites?.[0]?.name || blog.tags?.[0] || 'Blog';
-}
-
-function getBlogImage(blog: WebsiteBlogItem) {
-  return blog.featureImage || blog.seo?.ogImage || '/assets/blogs/blog-1.png';
-}
 
 export default function BlogsSection() {
   const [blogs, setBlogs] = useState<WebsiteBlogItem[]>([]);
@@ -515,26 +513,37 @@ export default function BlogsSection() {
 
           {blogs.map((blog, index) => {
             const liked = likedBlogs.has(String(blog.id));
+            const description = getWebsiteBlogDescription(blog);
+            const authorName = getWebsiteBlogAuthorName(blog);
 
             return (
               <div className="blog-card" key={String(blog.id)} ref={blogRefs[index]}>
                 <div className="blog-image-wrapper">
                   <Image
-                    src={getBlogImage(blog)}
+                    src={getWebsiteBlogImage(blog)}
                     alt={blog.title}
                     width={420}
                     height={320}
                     className="blog-image"
                     unoptimized
+                    onError={(event) => {
+                      if (event.currentTarget.getAttribute('src') !== FALLBACK_BLOG_IMAGE) {
+                        event.currentTarget.src = FALLBACK_BLOG_IMAGE;
+                      }
+                    }}
                   />
                 </div>
 
                 <div className="blog-content">
-                  <div className="blog-meta">
-                    <span className="blog-category">{getBlogCategory(blog)}</span>
-                  </div>
-
                   <h4 className="blog-heading blog-heading-fixed">{blog.title}</h4>
+
+                  {authorName ? (
+                    <div className="blog-home-author">
+                      By <strong>{authorName}</strong>
+                    </div>
+                  ) : null}
+
+                  {description ? <p className="blog-home-description">{description}</p> : null}
 
                   <div className="blogpage-footer">
                     <Link href={`/blog/${blog.slug}`} className="blog-readmore">

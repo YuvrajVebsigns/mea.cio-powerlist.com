@@ -9,9 +9,11 @@ export interface WebsiteBlogWebsite {
 }
 
 export interface WebsiteBlogAuthor {
-  email: string;
-  fullName: string;
+  email?: string;
+  fullName?: string;
+  name?: string;
   id: string;
+  [key: string]: unknown;
 }
 
 export interface WebsiteBlogItem {

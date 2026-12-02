@@ -1,13 +1,16 @@
 import WinnerDetailClient from './WinnerDetailClient';
 
 type WinnerPageProps = {
-  params: {
+  params: Promise<{
     slug?: string | string[];
-  };
+  }>;
 };
 
-export default function WinnerDetailPage({ params }: WinnerPageProps) {
-  const slug = Array.isArray(params?.slug) ? (params.slug[0] ?? '') : (params?.slug ?? '');
+export default async function WinnerDetailPage({ params }: WinnerPageProps) {
+  const resolvedParams = await params;
+  const slug = Array.isArray(resolvedParams.slug)
+    ? (resolvedParams.slug[0] ?? '')
+    : (resolvedParams.slug ?? '');
 
   return <WinnerDetailClient slug={slug} />;
 }

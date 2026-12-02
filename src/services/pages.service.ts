@@ -43,17 +43,40 @@ export interface WebsitePageResponse {
   data: WebsitePage;
 }
 
-export async function fetchWebsitePageBySlug(slug: string) {
+export interface WebsitePagesResponse {
+  success: boolean;
+  message: string;
+  data: WebsitePage[];
+}
+
+async function getWebsitePageHeaders() {
   const domain = getWebsiteDomain();
   const auth = await ensureWebsiteAuth(domain);
-  const headers = {
+
+  return {
     ...buildWebsiteAuthHeaders(auth),
     'x-website-domain': domain,
   };
+}
 
+export async function fetchWebsitePages() {
+  const response = await apiFetch<WebsitePagesResponse>(API_ENDPOINTS.WEBSITE.PAGES.BASE, {
+    requireAuth: false,
+    method: 'GET',
+    headers: await getWebsitePageHeaders(),
+  });
+
+  if (!response.success || !Array.isArray(response.data)) {
+    throw new Error(response.message || 'Unable to load website pages.');
+  }
+
+  return response.data;
+}
+
+export async function fetchWebsitePageBySlug(slug: string) {
   return apiFetch<WebsitePageResponse>(API_ENDPOINTS.WEBSITE.PAGES.BY_SLUG(slug), {
     requireAuth: false,
     method: 'GET',
-    headers,
+    headers: await getWebsitePageHeaders(),
   });
 }

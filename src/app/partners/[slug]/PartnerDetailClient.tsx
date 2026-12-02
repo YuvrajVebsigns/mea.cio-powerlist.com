@@ -1,0 +1,251 @@
+'use client';
+
+import Image from 'next/image';
+import { useEffect, useState } from 'react';
+import { ApiError } from '@/services/apiFetch';
+import { fetchWebsitePageBySlug, WebsitePage } from '@/services/pages.service';
+
+type PartnerCardData = {
+  image: string;
+  name: string;
+};
+
+type PartnerGroupData = {
+  title: string | null;
+  partners: PartnerCardData[];
+};
+
+type UnknownRecord = Record<string, unknown>;
+
+const PARTNER_LIST_KEYS = [
+  'partners',
+  'logos',
+  'items',
+  'members',
+  'images',
+  'testimonials',
+  'rows',
+  'values',
+];
+const IMAGE_KEYS = ['logo', 'image', 'src', 'url', 'imageUrl', 'logoUrl', 'avatar', 'thumbnail'];
+
+function asRecord(value: unknown): UnknownRecord | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as UnknownRecord)
+    : null;
+}
+
+function getArray(record: UnknownRecord | null, keys: string[]) {
+  if (!record) return undefined;
+  return keys.map((key) => record[key]).find(Array.isArray) as unknown[] | undefined;
+}
+
+function getImageSource(value: unknown): string | null {
+  if (typeof value === 'string') return value.trim() || null;
+
+  const record = asRecord(value);
+  if (!record) return null;
+
+  for (const key of IMAGE_KEYS) {
+    const source = record[key];
+    if (typeof source === 'string' && source.trim()) return source.trim();
+    if (source && typeof source === 'object') {
+      const nestedSource = getImageSource(source);
+      if (nestedSource) return nestedSource;
+    }
+  }
+
+  return null;
+}
+
+function getPartnerCard(value: unknown, index: number): PartnerCardData | null {
+  const image = getImageSource(value);
+  if (!image) return null;
+
+  const record = asRecord(value);
+  const name = ['name', 'title', 'label', 'alt', 'author']
+    .map((key) => record?.[key])
+    .find((item): item is string => typeof item === 'string' && Boolean(item.trim()));
+
+  return { image, name: name ?? `Partner ${index + 1}` };
+}
+
+function getPartnerGroups(page: WebsitePage): PartnerGroupData[] {
+  const sections: unknown[] =
+    Array.isArray(page.sections) && page.sections.length > 0
+      ? page.sections
+      : Array.isArray(page.content?.blocks)
+        ? page.content.blocks
+        : [];
+
+  return sections.flatMap((section) => {
+    const sectionRecord = asRecord(section);
+    const data = asRecord(sectionRecord?.data);
+    const groupRecords =
+      getArray(data, ['partnerGroups', 'groups']) ??
+      getArray(sectionRecord, ['partnerGroups', 'groups']);
+
+    if (groupRecords) {
+      const groups = groupRecords
+        .map((group) => {
+          const groupRecord = asRecord(group);
+          const partners = getArray(groupRecord, PARTNER_LIST_KEYS) ?? [];
+          const cards = partners
+            .map((partner, partnerIndex) => getPartnerCard(partner, partnerIndex))
+            .filter((partner): partner is PartnerCardData => partner !== null);
+
+          return {
+            title: typeof groupRecord?.title === 'string' ? groupRecord.title : null,
+            partners: cards,
+          };
+        })
+        .filter((group) => group.partners.length > 0);
+
+      if (groups.length > 0) return groups;
+    }
+
+    const partners =
+      getArray(data, PARTNER_LIST_KEYS) ?? getArray(sectionRecord, PARTNER_LIST_KEYS) ?? [];
+    const cards = partners
+      .map((partner, partnerIndex) => getPartnerCard(partner, partnerIndex))
+      .filter((partner): partner is PartnerCardData => partner !== null);
+
+    if (cards.length === 0) return [];
+
+    const title = [data?.sectionTitle, data?.title, sectionRecord?.title].find(
+      (value): value is string => typeof value === 'string' && Boolean(value.trim()),
+    );
+
+    return [
+      {
+        title: title ?? null,
+        partners: cards,
+      },
+    ];
+  });
+}
+
+type PartnerDetailClientProps = {
+  slug: string;
+};
+
+export default function PartnerDetailClient({ slug }: PartnerDetailClientProps) {
+  const [page, setPage] = useState<WebsitePage | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadPage() {
+      setIsLoading(true);
+      setError(null);
+      setPage(null);
+
+      try {
+        const response = await fetchWebsitePageBySlug(slug);
+        if (!isMounted) return;
+
+        if (response?.success && response.data) {
+          setPage(response.data);
+          return;
+        }
+
+        setError(response?.message ?? 'Unable to load partner page.');
+      } catch (loadError: unknown) {
+        if (!isMounted) return;
+        if (loadError instanceof ApiError && loadError.statusCode === 404) {
+          setError(`No partner page was found for ${slug}.`);
+        } else {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : 'Unable to load partner page. Please try again.',
+          );
+        }
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    }
+
+    void loadPage();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [slug]);
+
+  if (isLoading) {
+    return (
+      <main className="winners-detail-page">
+        <section className="winners-detail-card" aria-live="polite">
+          <p className="winners-kicker">Loading partners...</p>
+        </section>
+      </main>
+    );
+  }
+
+  if (error || !page) {
+    return (
+      <main className="winners-detail-page">
+        <section className="winners-detail-card" role="alert">
+          <p className="winners-kicker">Unable to load partners</p>
+          <p>{error ?? 'No partner page was returned from the backend.'}</p>
+        </section>
+      </main>
+    );
+  }
+
+  const year = slug.match(/\d{4}$/)?.[0];
+  const partnerGroups = getPartnerGroups(page);
+
+  return (
+    <main>
+      <section className="partner2026-section">
+        <div className="partner2026-container">
+          <div className="partner2026-heading">
+            <span className="partner2026-label">{`PARTNERS${year ? ` ${year}` : ''}`}</span>
+            <h1 className="partner2026-title">
+              Celebrating Our <span>Valued Partners</span>
+            </h1>
+            {page.shortDescription ? (
+              <p className="partner2026-description">{page.shortDescription}</p>
+            ) : null}
+          </div>
+
+          {partnerGroups.length > 0 ? (
+            partnerGroups.map((group, groupIndex) => (
+              <section key={`${group.title}-${groupIndex}`} className="partner-group">
+                {group.title ? <h2 className="partner-group-title">{group.title}</h2> : null}
+                <div
+                  className={`partner-grid-static${
+                    group.partners.length < 5 ? ' partner-grid-static--centered' : ''
+                  }`}
+                >
+                  {group.partners.map((partner, partnerIndex) => (
+                    <div
+                      key={`${partner.image}-${partnerIndex}`}
+                      className="partner-card partner-card--contained"
+                    >
+                      <Image
+                        src={partner.image}
+                        alt={partner.name}
+                        width={500}
+                        height={300}
+                        unoptimized
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))
+          ) : (
+            <section className="partner-group">
+              <p>No partner logos were found for this page.</p>
+            </section>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}

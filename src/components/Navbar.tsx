@@ -374,21 +374,7 @@ import Image from 'next/image';
 import { Menu, X, ChevronDown, ArrowUpRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-
-const winnerLinks = [
-  { label: 'Winner 2025', href: '/winners/winner-2025' },
-  { label: 'Winner 2024', href: '/winners/winner-2024' },
-];
-
-const speakerLinks = [
-  { label: 'Speaker 2025', href: '/speakers/speaker-2025' },
-  { label: 'Speaker 2024', href: '/speakers/speaker-2024' },
-];
-
-const partnerLinks = [
-  { label: 'Partner 2024', href: '/partners/partner-2024' },
-  { label: 'Partner 2025', href: '/partners/partner-2025' },
-];
+import { useNavbarPageLinks } from '@/hooks/useNavbarPageLinks';
 
 const eventHighlightLinks = [
   { label: 'Iconic CIO 2024', href: '/event-highlights/iconic-cio-2024' },
@@ -404,13 +390,21 @@ export default function Navbar() {
   const [winnersOpen, setWinnersOpen] = useState(false);
   const [speakersOpen, setSpeakersOpen] = useState(false);
   const [partnersOpen, setPartnersOpen] = useState(false);
+  const [aboutUsOpen, setAboutUsOpen] = useState(false);
   const [eventHighlightsOpen, setEventHighlightsOpen] = useState(false);
 
   const [activeHash, setActiveHash] = useState('');
+  const {
+    speakerPages,
+    winnerPages,
+    partnerPages,
+    error: navigationPagesError,
+  } = useNavbarPageLinks(speakersOpen || winnersOpen || partnersOpen);
 
   const winnersCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const speakersCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const partnersCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const aboutUsCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const eventHighlightsCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isWinnerPage = pathname.startsWith('/winners');
@@ -460,6 +454,20 @@ export default function Navbar() {
     }, 140);
   };
 
+  const openAboutUs = () => {
+    if (aboutUsCloseTimer.current) clearTimeout(aboutUsCloseTimer.current);
+    aboutUsCloseTimer.current = null;
+    setAboutUsOpen(true);
+  };
+
+  const closeAboutUs = () => {
+    if (aboutUsCloseTimer.current) clearTimeout(aboutUsCloseTimer.current);
+    aboutUsCloseTimer.current = setTimeout(() => {
+      setAboutUsOpen(false);
+      aboutUsCloseTimer.current = null;
+    }, 140);
+  };
+
   const openEventHighlights = () => {
     if (eventHighlightsCloseTimer.current) clearTimeout(eventHighlightsCloseTimer.current);
     eventHighlightsCloseTimer.current = null;
@@ -479,6 +487,7 @@ export default function Navbar() {
     setWinnersOpen(false);
     setSpeakersOpen(false);
     setPartnersOpen(false);
+    setAboutUsOpen(false);
     setEventHighlightsOpen(false);
     setIsHidden(false);
   };
@@ -509,6 +518,7 @@ export default function Navbar() {
       if (winnersCloseTimer.current) clearTimeout(winnersCloseTimer.current);
       if (speakersCloseTimer.current) clearTimeout(speakersCloseTimer.current);
       if (partnersCloseTimer.current) clearTimeout(partnersCloseTimer.current);
+      if (aboutUsCloseTimer.current) clearTimeout(aboutUsCloseTimer.current);
       if (eventHighlightsCloseTimer.current) clearTimeout(eventHighlightsCloseTimer.current);
     };
   }, [lastScrollY]);
@@ -531,13 +541,47 @@ export default function Navbar() {
             Home
           </Link>
 
-          <Link
-            href="/aboutus"
-            className={`nav-link ${pathname?.startsWith('/aboutus') ? 'active' : ''}`}
-            onClick={closeAllMenus}
+          <div
+            className={`nav-dropdown ${aboutUsOpen ? 'open' : ''}`}
+            onMouseEnter={openAboutUs}
+            onMouseLeave={closeAboutUs}
           >
-            About Us
-          </Link>
+            <button
+              type="button"
+              className={`nav-link ${pathname?.startsWith('/what-is-the-iconic-cio') ? 'active' : ''}`}
+              aria-expanded={aboutUsOpen}
+              onClick={() => setAboutUsOpen((open) => !open)}
+            >
+              About Us <ChevronDown size={16} />
+            </button>
+
+            {aboutUsOpen && (
+              <div
+                className="mega-panel compact-dropdown-panel"
+                onMouseEnter={openAboutUs}
+                onMouseLeave={closeAboutUs}
+              >
+                <div className="mega-inner">
+                  <div className="mega-column">
+                    <ul>
+                      <li>
+                        <Link
+                          href="/what-is-the-iconic-cio"
+                          className={`mega-item ${
+                            pathname === '/what-is-the-iconic-cio' ? 'active' : ''
+                          }`}
+                          onClick={closeAllMenus}
+                        >
+                          <span className="mega-icon" aria-hidden />
+                          <span>What is the Iconic CIO?</span>
+                        </Link>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
 
           <div
             className={`nav-dropdown ${partnersOpen ? 'open' : ''}`}
@@ -558,7 +602,19 @@ export default function Navbar() {
                 <div className="mega-inner">
                   <div className="mega-column">
                     <ul>
-                      {partnerLinks.map((partner) => (
+                      {navigationPagesError && (
+                        <li>
+                          <span className="mega-item" role="status">
+                            {navigationPagesError}
+                          </span>
+                        </li>
+                      )}
+                      {!navigationPagesError && partnerPages.length === 0 && (
+                        <li>
+                          <span className="mega-item">No partner pages available.</span>
+                        </li>
+                      )}
+                      {partnerPages.map((partner) => (
                         <li key={partner.href}>
                           <Link
                             href={partner.href}
@@ -577,13 +633,13 @@ export default function Navbar() {
             )}
           </div>
 
-          <Link
+          {/* <Link
             href="/blog"
             className={`nav-link ${pathname === '/blog' ? 'active' : ''}`}
             onClick={closeAllMenus}
           >
             Blog
-          </Link>
+          </Link> */}
 
           <div
             className={`nav-dropdown ${winnersOpen ? 'open' : ''}`}
@@ -593,18 +649,31 @@ export default function Navbar() {
             <button
               type="button"
               className={`nav-link ${isWinnerPage ? 'active' : ''}`}
-              aria-expanded={winnersOpen}
+              aria-expanded={
+                winnersOpen && (winnerPages.length > 0 || Boolean(navigationPagesError))
+              }
               onClick={() => setWinnersOpen((open) => !open)}
             >
               Winners <ChevronDown size={16} />
             </button>
 
-            {winnersOpen && (
-              <div className="mega-panel" onMouseEnter={openWinners} onMouseLeave={closeWinners}>
+            {winnersOpen && (winnerPages.length > 0 || navigationPagesError) && (
+              <div
+                className="mega-panel compact-dropdown-panel"
+                onMouseEnter={openWinners}
+                onMouseLeave={closeWinners}
+              >
                 <div className="mega-inner">
                   <div className="mega-column">
                     <ul>
-                      {winnerLinks.map((winner) => (
+                      {navigationPagesError && (
+                        <li>
+                          <span className="mega-item" role="status">
+                            {navigationPagesError}
+                          </span>
+                        </li>
+                      )}
+                      {winnerPages.map((winner) => (
                         <li key={winner.href}>
                           <Link
                             href={winner.href}
@@ -654,11 +723,27 @@ export default function Navbar() {
             </button>
 
             {speakersOpen && (
-              <div className="mega-panel" onMouseEnter={openSpeakers} onMouseLeave={closeSpeakers}>
+              <div
+                className="mega-panel compact-dropdown-panel"
+                onMouseEnter={openSpeakers}
+                onMouseLeave={closeSpeakers}
+              >
                 <div className="mega-inner">
                   <div className="mega-column">
                     <ul>
-                      {speakerLinks.map((speaker) => (
+                      {navigationPagesError && (
+                        <li>
+                          <span className="mega-item" role="status">
+                            {navigationPagesError}
+                          </span>
+                        </li>
+                      )}
+                      {!navigationPagesError && speakerPages.length === 0 && (
+                        <li>
+                          <span className="mega-item">No speaker pages available.</span>
+                        </li>
+                      )}
+                      {speakerPages.map((speaker) => (
                         <li key={speaker.href}>
                           <Link
                             href={speaker.href}
@@ -678,7 +763,7 @@ export default function Navbar() {
           </div>
 
           <div
-            className={`nav-dropdown ${eventHighlightsOpen ? 'open' : ''}`}
+            className={`nav-dropdown event-highlights-dropdown ${eventHighlightsOpen ? 'open' : ''}`}
             onMouseEnter={openEventHighlights}
             onMouseLeave={closeEventHighlights}
           >
@@ -693,7 +778,7 @@ export default function Navbar() {
 
             {eventHighlightsOpen && (
               <div
-                className="mega-panel"
+                className="mega-panel compact-dropdown-panel"
                 onMouseEnter={openEventHighlights}
                 onMouseLeave={closeEventHighlights}
               >

@@ -263,7 +263,7 @@ export default function BlogCommentsPanel({ blogId }: BlogCommentsPanelProps) {
       {loadingComments ? <p className="blog-comments-panel-status">Loading comments...</p> : null}
 
       {!loadingComments && comments.length === 0 ? (
-        <p className="blog-comments-panel-status">No approved comments yet.</p>
+        <p className="blog-comments-panel-status">No comments yet. Be the first!</p>
       ) : null}
 
       <div className="blog-comments-panel-list">
@@ -332,13 +332,22 @@ export default function BlogCommentsPanel({ blogId }: BlogCommentsPanelProps) {
             onChange={(e) => setAuthorEmail(e.target.value)}
           />
 
-          <textarea
-            rows={3}
-            placeholder="Your comment *"
-            value={content}
-            disabled={isSubmitting}
-            onChange={(e) => setContent(e.target.value)}
-          />
+          <div className="blog-comment-textarea-wrap">
+            <textarea
+              rows={3}
+              maxLength={500}
+              placeholder="Share your thoughts.... *"
+              value={content}
+              disabled={isSubmitting}
+              onChange={(e) => setContent(e.target.value)}
+            />
+            <span
+              className="blog-comment-character-count"
+              aria-label={`${content.length} of 500 characters`}
+            >
+              {content.length}/500
+            </span>
+          </div>
 
           <button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Submitting...' : 'Submit Comment'}

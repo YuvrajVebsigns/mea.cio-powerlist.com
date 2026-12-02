@@ -129,12 +129,12 @@ export default function Footer() {
 
               {success && <p className="text-green-500 text-sm mt-2">Subscribed successfully!</p>}
 
-              <br />
-              <h2 className="footer-description1">Office Address</h2>
-              <p className="footer-description">
+              {/* <br /> */}
+              {/* <h2 className="footer-description1">Office Address</h2> */}
+              {/* <p className="footer-description">
                 Units Nos. 3037 – A1 Wing, 3rd Floor, Oberoi Garden Estate, Near Chandivali Studio,
                 Andheri (East), Mumbai – 400072, INDIA
-              </p>
+              </p> */}
 
               {/* <label className="footer-checkbox">
                 <input type="checkbox" />

@@ -393,6 +393,13 @@ import Link from 'next/link';
 import { ArrowUpRight, ChevronRight, ChevronLeft, Heart, MessageCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useScrollAnimation } from '@/hooks/useScrollAnimation';
+import BlogLoadingSpinner from '@/components/BlogLoadingSpinner';
+import {
+  FALLBACK_BLOG_IMAGE,
+  getWebsiteBlogAuthorName,
+  getWebsiteBlogDescription,
+  getWebsiteBlogImage,
+} from '@/lib/blogs';
 import {
   fetchWebsiteBlogs,
   submitWebsiteBlogLike,
@@ -404,15 +411,11 @@ function getBlogCategory(blog: WebsiteBlogItem) {
 }
 
 function getBlogAuthor(blog: WebsiteBlogItem) {
-  return blog.author?.fullName || 'CORE Media Team';
-}
-
-function getBlogImage(blog: WebsiteBlogItem) {
-  return blog.featureImage || blog.seo?.ogImage || '/assets/blogs/blog-1.png';
+  return getWebsiteBlogAuthorName(blog) || 'CORE Media Team';
 }
 
 function getBlogDescription(blog: WebsiteBlogItem) {
-  return blog.excerpt || blog.seo?.metaDescription || '';
+  return getWebsiteBlogDescription(blog);
 }
 
 type AnimatedBlogCardProps = {
@@ -518,26 +521,37 @@ function AnimatedBlogCard({ blog, index, variant = 'animate-fade-in' }: Animated
     threshold: 0.12,
     once: false,
   });
+  const authorName = getWebsiteBlogAuthorName(blog);
+  const description = getBlogDescription(blog);
 
   return (
     <article ref={ref} className="blogpage-card" style={{ transitionDelay: `${index * 60}ms` }}>
       <div className="blogpage-image-wrap">
         <Image
-          src={getBlogImage(blog)}
+          src={getWebsiteBlogImage(blog)}
           alt={blog.title}
           width={420}
           height={260}
           className="blogpage-image"
           unoptimized
+          onError={(event) => {
+            if (event.currentTarget.getAttribute('src') !== FALLBACK_BLOG_IMAGE) {
+              event.currentTarget.src = FALLBACK_BLOG_IMAGE;
+            }
+          }}
         />
       </div>
 
       <div className="blogpage-content">
-        <div className="blogpage-meta">
-          <span className="blogpage-category">{getBlogCategory(blog)}</span>
-        </div>
-
         <h4 className="blogpage-heading blogpage-heading-fixed">{blog.title}</h4>
+
+        {authorName ? (
+          <div className="blog-home-author">
+            By <strong>{authorName}</strong>
+          </div>
+        ) : null}
+
+        {description ? <p className="blog-home-description">{description}</p> : null}
 
         <div className="blogpage-footer">
           <Link href={`/blog/${blog.slug}`} className="blogpage-readmore">
@@ -553,8 +567,9 @@ function AnimatedBlogCard({ blog, index, variant = 'animate-fade-in' }: Animated
               className={`blogpage-engagement-item ${liked ? 'liked' : ''}`}
               aria-label={`${localLikes} likes`}
               onClick={handleLikeClick}
+              style={liked ? { color: '#8e0101' } : undefined}
             >
-              <Heart size={14} fill={liked ? 'currentColor' : 'none'} />
+              <Heart size={14} fill={liked ? '#8e0101' : 'none'} />
               <span>{localLikes}</span>
             </button>
 
@@ -669,18 +684,16 @@ export default function BlogPage() {
       <section className="blog-hero">
         <div className="blog-hero-media" ref={heroMediaRef}>
           <Image
-            src="/assets/blogs/blog-1.webp"
-            alt="Read Blog"
+            src="/assets/blogs/new-banner.webp"
+            alt="People discussing business and technology"
             fill
             priority
             className="blog-hero-image"
           />
         </div>
 
-        <div className="blog-hero-overlay"></div>
-
         <div className="blog-hero-content" ref={heroContentRef}>
-          <h1>Explore Insights</h1>
+          <h1 className="sr-only">Blog</h1>
 
           <div className="blog-breadcrumb">
             <Link href="/" className="blog-breadcrumb-home">
@@ -708,7 +721,7 @@ export default function BlogPage() {
           <form className="blogpage-searchbar" onSubmit={(event) => event.preventDefault()}>
             <input
               type="text"
-              placeholder="Search blog here"
+              placeholder="Search blogs, topics or authors"
               value={searchTerm}
               onChange={(event) => {
                 setSearchTerm(event.target.value);
@@ -724,7 +737,7 @@ export default function BlogPage() {
           <br />
           <br />
 
-          {isLoading ? <p>Loading blogs...</p> : null}
+          {isLoading ? <BlogLoadingSpinner label="Loading blogs" /> : null}
 
           {!isLoading && error ? <p>{error}</p> : null}
 

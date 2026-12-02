@@ -3,7 +3,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 // import { useRef } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { FaLinkedinIn } from 'react-icons/fa';
 import { useScrollAnimation } from '@/hooks/useScrollAnimation';
 
 export default function FoundersMessage() {
@@ -16,7 +17,7 @@ export default function FoundersMessage() {
     <section ref={sectionRef} className="founder-message-section">
       <div className="founder-message-container">
         {/* LEFT SIDE IMAGE */}
-        <div className="founder-image-wrapper">
+        <div className="founder-image-wrapper founder-image-wrapper--details">
           <div className="founder-image-frame">
             <Image
               src="/assets/team/AnoopMathur.png"
@@ -26,6 +27,21 @@ export default function FoundersMessage() {
               className="founder-image"
               priority
             />
+          </div>
+          <div className="founder-image-details">
+            <div className="founder-image-name-row">
+              <h2>Anoop Mathur</h2>
+              <a
+                href="https://www.linkedin.com/in/mathuranoop/"
+                className="founder-linkedin"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Anoop Mathur on LinkedIn"
+              >
+                <FaLinkedinIn size={18} aria-hidden="true" />
+              </a>
+            </div>
+            <p>Founder, CXO Capital</p>
           </div>
         </div>
 
@@ -45,38 +61,29 @@ export default function FoundersMessage() {
 
           {/* DESCRIPTION */}
           <p className="founder-description">
-            At CORE Media, our purpose has always been to create meaningful platforms that bring
-            together technology leaders, enterprises, innovators, and solution providers to exchange
-            ideas, build trusted relationships, and unlock new business opportunities. As the B2B
-            technology landscape continues to evolve, we remain committed to creating experiences
-            that inspire collaboration, encourage innovation, and deliver measurable value for every
-            stakeholder.
+            In this dynamic modern economy, CIOs and Digital Business Leaders are the visionaries
+            shaping the course of businesses. This narrative underscores the pivotal role of CIOs in
+            driving revenue expansion, enhancing customer experiences, and spearheading strategic
+            metamorphosis that extends beyond conventional IT functions.
           </p>
           <p className="founder-description">
             {' '}
-            Our flagship platform, CIO CHOICE, reflects this commitment. As one of India&apos;s most
-            respected technology recognition platforms, it empowers the country&apos;s CIO community
-            to recognize the ICT brands they trust the most. Alongside our portfolio of executive
-            forums, leadership summits, awards, and digital engagement platforms, we continue to
-            build communities that foster knowledge sharing, celebrate excellence, and strengthen
-            the technology ecosystem.
+            I am thrilled to unveil the forthcoming 3rd edition of CIO Power List MEA 2026,
+            featuring The ICONIC CIO, part of the 12th year of the CIO Power List legacy—a
+            prestigious platform dedicated to recognising the most influential CIOs and Digital
+            Leaders across the region. Scheduled for 28 October 2026 in Dubai, this milestone
+            edition continues a decade-long journey of celebrating technology leadership and impact.
           </p>
           <p className="founder-description">
-            Everything we do is driven by a customer-first mindset. From bespoke events and
-            Account-Based Marketing (ABM) programs to executive roundtables and digital content
-            solutions, our focus is on helping brands reach the right decision-makers with
-            relevance, authenticity, and impact. We believe that every engagement should create
-            lasting relationships, meaningful conversations, and measurable business outcomes.
+            CIO Power List MEA 2026 is the ultimate celebration of excellence, innovation, and
+            disruption. Get ready to nominate and vote for your peer CIOs and Digital Leaders. Stay
+            tuned for all the latest updates on speakers, breakout sessions, and recognitions.
           </p>
           <p className="founder-description">
-            As we look ahead, our vision remains clear—to continue building trusted platforms that
-            connect people, ideas, and opportunities. We don&apos;t simply organize events or create
-            campaigns; we create environments where partnerships flourish, innovation is recognized,
-            and businesses are empowered to grow.
-          </p>
-          <p className="founder-description">
-            Thank you for being part of our journey. We look forward to shaping the future of
-            technology engagement together.
+            Join me in celebrating the trailblazers of the ICT landscape at CIO Power List MEA 2026.
+            Your participation is eagerly awaited at this engaging event that promotes community
+            spirit and collaboration within the ICT industry. Let’s come together to recognize and
+            honor the pioneers shaping the future of technology.
           </p>
 
           {/* QUOTE */}
@@ -100,12 +107,18 @@ export default function FoundersMessage() {
           </div> */}
 
           {/* BUTTON */}
-          <Link href="/#contact-section" className="founder-btn">
-            <span>Partner With Us</span>
-            <div className="founder-btn-icon">
-              <ArrowUpRight size={22} />
-            </div>
-          </Link>
+          <div className="founder-cta-row">
+            <Link href="/#contact-section" className="founder-btn">
+              <span>Partner With Us</span>
+              <div className="founder-btn-icon">
+                <ArrowUpRight size={22} />
+              </div>
+            </Link>
+            <Link href="/" className="founder-back-btn">
+              <ArrowLeft size={18} aria-hidden="true" />
+              <span>Back</span>
+            </Link>
+          </div>
         </div>
       </div>
     </section>
