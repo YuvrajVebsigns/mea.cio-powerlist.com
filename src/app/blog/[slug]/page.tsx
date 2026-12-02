@@ -8,16 +8,19 @@ import {
   ArrowUpLeft,
   ArrowUpRight,
   CalendarDays,
+  Link2,
   MessageCircle,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { FaFacebookF, FaInstagram, FaWhatsapp, FaXTwitter } from 'react-icons/fa6';
 import useScrollAnimation from '../../../hooks/useScrollAnimation';
 import BlogLoadingSpinner from '@/components/BlogLoadingSpinner';
 import BlogCommentsPanel from '@/components/BlogCommentsPanel';
 import {
   FALLBACK_BLOG_IMAGE,
   getWebsiteBlogAuthorName,
+  getWebsiteBlogAuthorSlug,
   getWebsiteBlogDescription,
   getWebsiteBlogImage,
 } from '@/lib/blogs';
@@ -227,6 +230,7 @@ export default function BlogDetailsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showShareOptions, setShowShareOptions] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState<'copied' | 'error' | null>(null);
   const [showComments, setShowComments] = useState(false);
   const [showAuthorCard, setShowAuthorCard] = useState(false);
   const [authorPosts, setAuthorPosts] = useState<WebsiteBlogItem[]>([]);
@@ -237,6 +241,14 @@ export default function BlogDetailsPage() {
   const commentsCardRef = useRef<HTMLElement>(null);
   const authorButtonRef = useRef<HTMLButtonElement>(null);
   const authorCardRef = useRef<HTMLElement>(null);
+  const copyFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (copyFeedbackTimerRef.current) clearTimeout(copyFeedbackTimerRef.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -389,20 +401,37 @@ export default function BlogDetailsPage() {
   const displayTitle = blog.title;
   const displayDate = formatPublishedDate(blog.publishedAt);
   const displayAuthor = getWebsiteBlogAuthorName(blog);
+  const authorSlug = displayAuthor ? getWebsiteBlogAuthorSlug(displayAuthor) : null;
   const authorImage = getAuthorImage(blog.author);
-  const authorDesignation = getRecordString(blog.author, [
-    'jobTitle',
-    'designation',
-    'position',
-    'role',
-    'title',
-  ]);
   const authorCompany = getRecordString(blog.author, [
     'company',
     'companyName',
     'organization',
     'organizationName',
   ]);
+  const authorDesignation =
+    getRecordString(blog.author, [
+      'jobTitle',
+      'designation',
+      'position',
+      'role',
+      'title',
+      'professionalTitle',
+      'positionTitle',
+    ]) ??
+    getRecordString(blog.author?.profile, [
+      'jobTitle',
+      'designation',
+      'position',
+      'role',
+      'title',
+      'professionalTitle',
+      'positionTitle',
+    ]) ??
+    (displayAuthor?.trim().toLowerCase() === 'anoop mathur' &&
+    authorCompany?.trim().toLowerCase().includes('core media')
+      ? 'Founder'
+      : null);
   const authorLinkedInUrl = getAuthorLinkedIn(blog.author);
   const authorInitial = displayAuthor?.trim().charAt(0).toUpperCase() || '?';
   const otherAuthorPosts = authorPosts.filter(
@@ -449,10 +478,16 @@ export default function BlogDetailsPage() {
   async function copyLinkToClipboard() {
     try {
       await navigator.clipboard.writeText(shareUrl);
-      // Small UX feedback could be added here (toast), kept minimal per request
+      setCopyFeedback('copied');
     } catch (_) {
-      // ignore
+      setCopyFeedback('error');
     }
+
+    if (copyFeedbackTimerRef.current) clearTimeout(copyFeedbackTimerRef.current);
+    copyFeedbackTimerRef.current = setTimeout(() => {
+      setCopyFeedback(null);
+      copyFeedbackTimerRef.current = null;
+    }, 2200);
   }
 
   return (
@@ -466,7 +501,9 @@ export default function BlogDetailsPage() {
           <Image
             src={displayImage}
             alt={displayTitle}
-            fill
+            width={1200}
+            height={675}
+            sizes="100vw"
             priority
             className="blogpage-media-image"
             unoptimized
@@ -659,10 +696,15 @@ export default function BlogDetailsPage() {
                         No other articles are available yet.
                       </p>
                     ) : null}
-                    <Link className="blog-author-card-all-posts" href="/blog">
-                      <span>View All Posts</span>
-                      <ArrowRight size={26} aria-hidden="true" />
-                    </Link>
+                    {authorSlug ? (
+                      <Link
+                        className="blog-author-card-all-posts"
+                        href={`/blog/author/${authorSlug}`}
+                      >
+                        <span>View All Posts</span>
+                        <ArrowRight size={26} aria-hidden="true" />
+                      </Link>
+                    ) : null}
                   </div>
                 </>
               ) : null}
@@ -743,58 +785,69 @@ export default function BlogDetailsPage() {
                     <div className="share-popup" role="menu" aria-labelledby="share-button">
                       <button
                         type="button"
+                        role="menuitem"
                         onClick={handleShareWhatsApp}
                         className="share-option whatsapp"
+                        aria-label="Share on WhatsApp"
+                        title="WhatsApp"
                       >
-                        {/* <span style={{ display: 'inline-flex', marginRight: 8 }}>
-                        <WhatsAppIcon />
-                      </span> */}
-                        <span>WhatsApp</span>
+                        <FaWhatsapp aria-hidden="true" />
                       </button>
 
                       <button
                         type="button"
+                        role="menuitem"
                         onClick={handleShareFacebook}
                         className="share-option facebook"
+                        aria-label="Share on Facebook"
+                        title="Facebook"
                       >
-                        {/* <span style={{ display: 'inline-flex', marginRight: 8 }}>
-                        <FacebookIcon />
-                      </span> */}
-                        <span>Facebook</span>
+                        <FaFacebookF aria-hidden="true" />
                       </button>
 
                       <button
                         type="button"
+                        role="menuitem"
                         onClick={handleShareTwitter}
                         className="share-option twitter"
+                        aria-label="Share on X"
+                        title="X"
                       >
-                        {/* <span style={{ display: 'inline-flex', marginRight: 8 }}>
-                        <TwitterIcon />
-                      </span> */}
-                        <span>Twitter</span>
+                        <FaXTwitter aria-hidden="true" />
                       </button>
 
                       <button
                         type="button"
+                        role="menuitem"
                         onClick={handleShareInstagram}
                         className="share-option instagram"
+                        aria-label="Share on Instagram"
+                        title="Instagram"
                       >
-                        {/* <span style={{ display: 'inline-flex', marginRight: 8 }}>
-                        <InstagramIcon />
-                      </span> */}
-                        <span>Instagram</span>
+                        <FaInstagram aria-hidden="true" />
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={copyLinkToClipboard}
-                        className="share-option copy"
-                      >
-                        {/* <span style={{ display: 'inline-flex', marginRight: 8 }}>
-                        <LinkIcon />
-                      </span> */}
-                        <span>Copy Link</span>
-                      </button>
+                      <span className="share-copy-control" role="none">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={copyLinkToClipboard}
+                          className="share-option copy"
+                          aria-label="Copy blog link"
+                          title="Copy link"
+                        >
+                          <Link2 aria-hidden="true" />
+                        </button>
+                        {copyFeedback ? (
+                          <span
+                            className={`share-copy-feedback${copyFeedback === 'error' ? ' is-error' : ''}`}
+                            role="status"
+                            aria-live="polite"
+                          >
+                            {copyFeedback === 'copied' ? 'Link copied' : 'Unable to copy link'}
+                          </span>
+                        ) : null}
+                      </span>
                     </div>
                   ) : null}
                 </div>

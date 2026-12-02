@@ -91,7 +91,7 @@ function SpeakerProfileCard({ profile }: { profile: unknown }) {
       : {};
 
   return (
-    <article className="winner-profile-card winner-profile-card--red">
+    <article className="winner-profile-card winner-profile-card--red speaker-profile-card">
       <div className="winner-profile-media">
         <img
           src={

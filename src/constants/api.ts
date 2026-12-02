@@ -24,6 +24,10 @@ export const API_ENDPOINTS = {
       BASE: (id: string) => `/api/v1/website/blogs/${encodeURIComponent(id)}/comments`,
     },
     NOMINATIONS: '/api/v1/website/nominations',
+    NOMINATION_CATEGORIES: 'https://api.core-mediagroup.com/api/v1/website/nominations/categories',
+    NOMINATION_SUB_CATEGORIES:
+      'https://api.core-mediagroup.com/api/v1/website/nominations/sub-categories',
+    NOMINATION_STATUS: 'https://api.core-mediagroup.com/api/v1/website/nominations/status',
     SUBSCRIBERS: '/api/v1/website/subscribes',
     SPONSORS: {
       BASE: '/api/v1/website/sponsors',

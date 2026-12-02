@@ -43,6 +43,14 @@ export function getWebsiteBlogAuthorName(blog: WebsiteBlogItem) {
   return blog.author?.fullName?.trim() || blog.author?.name?.trim() || null;
 }
 
+export function getWebsiteBlogAuthorSlug(authorName: string) {
+  return authorName
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
 export function getWebsiteBlogDescription(blog: WebsiteBlogItem) {
   return blog.excerpt || blog.seo?.metaDescription || '';
 }

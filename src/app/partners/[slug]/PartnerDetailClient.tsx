@@ -8,10 +8,16 @@ import { fetchWebsitePageBySlug, WebsitePage } from '@/services/pages.service';
 type PartnerCardData = {
   image: string;
   name: string;
+  author: string | null;
 };
 
 type PartnerGroupData = {
   title: string | null;
+  partners: PartnerCardData[];
+};
+
+type PartnerAuthorGroupData = {
+  title: string;
   partners: PartnerCardData[];
 };
 
@@ -66,8 +72,10 @@ function getPartnerCard(value: unknown, index: number): PartnerCardData | null {
   const name = ['name', 'title', 'label', 'alt', 'author']
     .map((key) => record?.[key])
     .find((item): item is string => typeof item === 'string' && Boolean(item.trim()));
+  const author =
+    typeof record?.author === 'string' && record.author.trim() ? record.author.trim() : null;
 
-  return { image, name: name ?? `Partner ${index + 1}` };
+  return { image, name: name ?? `Partner ${index + 1}`, author };
 }
 
 function getPartnerGroups(page: WebsitePage): PartnerGroupData[] {
@@ -125,6 +133,37 @@ function getPartnerGroups(page: WebsitePage): PartnerGroupData[] {
   });
 }
 
+function splitPartnerGroups(groups: PartnerGroupData[]) {
+  const authorGroups = new Map<string, PartnerAuthorGroupData>();
+  const ungroupedGroups: PartnerGroupData[] = [];
+
+  groups.forEach((group) => {
+    const ungroupedPartners: PartnerCardData[] = [];
+
+    group.partners.forEach((partner) => {
+      const author = partner.author?.trim();
+      if (!author) {
+        ungroupedPartners.push(partner);
+        return;
+      }
+
+      const key = author.toLowerCase();
+      const authorGroup = authorGroups.get(key);
+      if (authorGroup) {
+        authorGroup.partners.push(partner);
+      } else {
+        authorGroups.set(key, { title: author, partners: [partner] });
+      }
+    });
+
+    if (ungroupedPartners.length > 0) {
+      ungroupedGroups.push({ ...group, partners: ungroupedPartners });
+    }
+  });
+
+  return { authorGroups: Array.from(authorGroups.values()), ungroupedGroups };
+}
+
 type PartnerDetailClientProps = {
   slug: string;
 };
@@ -133,6 +172,7 @@ export default function PartnerDetailClient({ slug }: PartnerDetailClientProps) 
   const [page, setPage] = useState<WebsitePage | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [collapsedAuthorGroups, setCollapsedAuthorGroups] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     let isMounted = true;
@@ -198,6 +238,78 @@ export default function PartnerDetailClient({ slug }: PartnerDetailClientProps) 
 
   const year = slug.match(/\d{4}$/)?.[0];
   const partnerGroups = getPartnerGroups(page);
+  const { authorGroups, ungroupedGroups } = splitPartnerGroups(partnerGroups);
+
+  const renderPartnerGrid = (
+    group: PartnerGroupData | PartnerAuthorGroupData,
+    groupIndex: number,
+  ) => (
+    <section key={`${group.title}-${groupIndex}`} className="partner-group">
+      {group.title ? <h2 className="partner-group-title">{group.title}</h2> : null}
+      <div
+        className={`partner-grid-static${
+          group.partners.length < 5 ? ' partner-grid-static--centered' : ''
+        }`}
+      >
+        {group.partners.map((partner, partnerIndex) => (
+          <div
+            key={`${partner.image}-${partnerIndex}`}
+            className="partner-card partner-card--contained"
+          >
+            <Image src={partner.image} alt={partner.name} width={500} height={300} unoptimized />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+
+  const renderAuthorGroup = (group: PartnerAuthorGroupData, groupIndex: number) => {
+    const groupKey = `${slug}:${group.title.toLowerCase()}`;
+    const groupId = `partner-author-group-${groupIndex}`;
+    const isCollapsed = collapsedAuthorGroups.has(groupKey);
+
+    return (
+      <section key={groupKey} className="partner-group">
+        <h2 className="partner-group-title partner-author-group-title">
+          <button
+            type="button"
+            className="partner-author-group-toggle"
+            aria-expanded={!isCollapsed}
+            aria-controls={groupId}
+            onClick={() => {
+              setCollapsedAuthorGroups((previous) => {
+                const next = new Set(previous);
+                if (next.has(groupKey)) {
+                  next.delete(groupKey);
+                } else {
+                  next.add(groupKey);
+                }
+                return next;
+              });
+            }}
+          >
+            <span>{group.title}</span>
+          </button>
+        </h2>
+        <div
+          id={groupId}
+          className={`partner-author-group-cards partner-grid-static${
+            group.partners.length < 5 ? ' partner-grid-static--centered' : ''
+          }`}
+          hidden={isCollapsed}
+        >
+          {group.partners.map((partner, partnerIndex) => (
+            <div
+              key={`${partner.image}-${partnerIndex}`}
+              className="partner-card partner-card--contained"
+            >
+              <Image src={partner.image} alt={partner.name} width={500} height={300} unoptimized />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  };
 
   return (
     <main>
@@ -214,31 +326,12 @@ export default function PartnerDetailClient({ slug }: PartnerDetailClientProps) 
           </div>
 
           {partnerGroups.length > 0 ? (
-            partnerGroups.map((group, groupIndex) => (
-              <section key={`${group.title}-${groupIndex}`} className="partner-group">
-                {group.title ? <h2 className="partner-group-title">{group.title}</h2> : null}
-                <div
-                  className={`partner-grid-static${
-                    group.partners.length < 5 ? ' partner-grid-static--centered' : ''
-                  }`}
-                >
-                  {group.partners.map((partner, partnerIndex) => (
-                    <div
-                      key={`${partner.image}-${partnerIndex}`}
-                      className="partner-card partner-card--contained"
-                    >
-                      <Image
-                        src={partner.image}
-                        alt={partner.name}
-                        width={500}
-                        height={300}
-                        unoptimized
-                      />
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ))
+            <>
+              {authorGroups.map((group, groupIndex) => renderAuthorGroup(group, groupIndex))}
+              {ungroupedGroups.map((group, groupIndex) =>
+                renderPartnerGrid(group, authorGroups.length + groupIndex),
+              )}
+            </>
           ) : (
             <section className="partner-group">
               <p>No partner logos were found for this page.</p>

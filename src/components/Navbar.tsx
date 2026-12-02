@@ -598,7 +598,11 @@ export default function Navbar() {
             </button>
 
             {partnersOpen && (
-              <div className="mega-panel" onMouseEnter={openPartners} onMouseLeave={closePartners}>
+              <div
+                className="mega-panel compact-dropdown-panel"
+                onMouseEnter={openPartners}
+                onMouseLeave={closePartners}
+              >
                 <div className="mega-inner">
                   <div className="mega-column">
                     <ul>

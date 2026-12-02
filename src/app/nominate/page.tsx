@@ -559,15 +559,47 @@
 
 // import { useState } from 'react';
 import Link from 'next/link';
-import { MONGODB_ID_REGEX, NOMINATION_CATEGORY_OPTIONS } from '@/constants/nominations.constants';
-import { submitWebsiteNomination } from '@/services/nominations.service';
+import { MONGODB_ID_REGEX } from '@/constants/nominations.constants';
+import CustomDropdownSelect from '@/components/CustomDropdownSelect';
+import CountryCodeSelect, { getDialCodeFromCountry } from '@/components/CountryCodeSelect';
+import {
+  formatNominationErrorMessage,
+  getNominationCategories,
+  getNominationSubCategories,
+  getNominationStatus,
+  submitWebsiteNomination,
+} from '@/services/nominations.service';
 import { useEffect, useState } from 'react';
+import type { Country } from 'react-phone-number-input';
+import type { NominationLookupOption } from '@/types/nominations.types';
+
+const MIDDLE_EAST_COUNTRY_CODES = [
+  { country: 'Bahrain', code: '+973' },
+  { country: 'Cyprus', code: '+357' },
+  { country: 'Egypt', code: '+20' },
+  { country: 'Iran', code: '+98' },
+  { country: 'Iraq', code: '+964' },
+  { country: 'Israel', code: '+972' },
+  { country: 'Jordan', code: '+962' },
+  { country: 'Kuwait', code: '+965' },
+  { country: 'Lebanon', code: '+961' },
+  { country: 'Oman', code: '+968' },
+  { country: 'Palestine', code: '+970' },
+  { country: 'Qatar', code: '+974' },
+  { country: 'Saudi Arabia', code: '+966' },
+  { country: 'Syria', code: '+963' },
+  { country: 'Turkey', code: '+90' },
+  { country: 'United Arab Emirates', code: '+971' },
+  { country: 'Yemen', code: '+967' },
+] as const;
 
 type CIOEntry = {
   categoryId: string;
+  subcategory: string;
   name: string;
   company: string;
   email: string;
+  countryCode: Country;
   mobile: string;
 };
 
@@ -580,29 +612,58 @@ type FormErrors = {
   cios?: {
     [key: number]: {
       categoryId?: string;
+      subcategory?: string;
       name?: string;
       company?: string;
       email?: string;
+      countryCode?: string;
       mobile?: string;
     };
   };
+};
+
+type SubcategoryLoadState = {
+  status: 'loading' | 'loaded' | 'error';
+  options: NominationLookupOption[];
+  error?: string;
 };
 
 export default function NominatePage() {
   const [nominatorName, setNominatorName] = useState('');
   const [nominatorCompany, setNominatorCompany] = useState('');
   const [nominatorCity, setNominatorCity] = useState('');
+  const [nominatorCountryCode, setNominatorCountryCode] = useState('+971');
   const [nominatorContact, setNominatorContact] = useState('');
   const [nominatorEmail, setNominatorEmail] = useState('');
 
   const [cios, setCios] = useState<CIOEntry[]>([
-    { categoryId: '', name: '', company: '', email: '', mobile: '' },
+    {
+      categoryId: '',
+      subcategory: '',
+      name: '',
+      company: '',
+      email: '',
+      countryCode: 'AE',
+      mobile: '',
+    },
   ]);
 
   const [submitted, setSubmitted] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [nominationAvailability, setNominationAvailability] = useState<
+    'checking' | 'open' | 'closed' | 'error'
+  >('checking');
+  const [availabilityError, setAvailabilityError] = useState<string | null>(null);
+  const [statusRetryCount, setStatusRetryCount] = useState(0);
+  const [categoryOptions, setCategoryOptions] = useState<NominationLookupOption[]>([]);
+  const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+  const [categoryLoadError, setCategoryLoadError] = useState<string | null>(null);
+  const [categoriesRetryCount, setCategoriesRetryCount] = useState(0);
+  const [subcategoriesByCategory, setSubcategoriesByCategory] = useState<
+    Record<string, SubcategoryLoadState>
+  >({});
 
   const [animatingCioIndex, setAnimatingCioIndex] = useState<number | null>(null);
   const [animationType, setAnimationType] = useState<'add' | 'remove' | null>(null);
@@ -617,6 +678,56 @@ export default function NominatePage() {
       });
     }
   }, [status]);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    void getNominationStatus()
+      .then((isActive) => {
+        if (isCurrent) {
+          setNominationAvailability(isActive ? 'open' : 'closed');
+        }
+      })
+      .catch((error: unknown) => {
+        if (isCurrent) {
+          setAvailabilityError(formatNominationErrorMessage(error));
+          setNominationAvailability('error');
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [statusRetryCount]);
+
+  useEffect(() => {
+    if (nominationAvailability !== 'open') {
+      return;
+    }
+
+    let isCurrent = true;
+
+    void getNominationCategories()
+      .then((options) => {
+        if (isCurrent) {
+          setCategoryOptions(options);
+        }
+      })
+      .catch((error: unknown) => {
+        if (isCurrent) {
+          setCategoryLoadError(formatNominationErrorMessage(error));
+        }
+      })
+      .finally(() => {
+        if (isCurrent) {
+          setIsLoadingCategories(false);
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [categoriesRetryCount, nominationAvailability]);
 
   const addCio = () => {
     if (cios.length >= maxCios) return;
@@ -634,7 +745,18 @@ export default function NominatePage() {
         }, 800);
       }, 10);
 
-      return [...prev, { categoryId: '', name: '', company: '', email: '', mobile: '' }];
+      return [
+        ...prev,
+        {
+          categoryId: '',
+          subcategory: '',
+          name: '',
+          company: '',
+          email: '',
+          countryCode: 'AE',
+          mobile: '',
+        },
+      ];
     });
   };
 
@@ -673,18 +795,72 @@ export default function NominatePage() {
     }
   };
 
+  const loadSubcategories = (categoryId: string) => {
+    const currentState = subcategoriesByCategory[categoryId];
+    if (currentState?.status === 'loading' || currentState?.status === 'loaded') {
+      return;
+    }
+
+    setSubcategoriesByCategory((previous) => ({
+      ...previous,
+      [categoryId]: { status: 'loading', options: [] },
+    }));
+
+    void getNominationSubCategories(categoryId)
+      .then((options) => {
+        setSubcategoriesByCategory((previous) => ({
+          ...previous,
+          [categoryId]: { status: 'loaded', options },
+        }));
+      })
+      .catch((error: unknown) => {
+        setSubcategoriesByCategory((previous) => ({
+          ...previous,
+          [categoryId]: {
+            status: 'error',
+            options: [],
+            error: formatNominationErrorMessage(error),
+          },
+        }));
+      });
+  };
+
+  const handleCategoryChange = (index: number, categoryId: string) => {
+    setCios((previous) =>
+      previous.map((entry, entryIndex) =>
+        entryIndex === index ? { ...entry, categoryId, subcategory: '' } : entry,
+      ),
+    );
+    setErrors((previous) => ({
+      ...previous,
+      cios: {
+        ...previous.cios,
+        [index]: {
+          ...previous.cios?.[index],
+          categoryId: undefined,
+          subcategory: undefined,
+        },
+      },
+    }));
+
+    if (categoryId) {
+      loadSubcategories(categoryId);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const phoneRegex = /^[0-9]{10}$/;
+    const nominatorPhoneRegex = /^[0-9]{7,12}$/;
     const nameRegex = /^[A-Za-z\s]+$/;
 
     const nextErrors: FormErrors = {};
     let hasErrors = false;
 
     if (!nominatorName.trim()) {
-      nextErrors.nominatorName = 'Nominator name is required.';
+      nextErrors.nominatorName = "CIO's name is required.";
       hasErrors = true;
     } else if (!nameRegex.test(nominatorName)) {
       nextErrors.nominatorName = 'Only alphabets are allowed.';
@@ -709,8 +885,8 @@ export default function NominatePage() {
       hasErrors = true;
     }
 
-    if (nominatorContact && !phoneRegex.test(nominatorContact)) {
-      nextErrors.nominatorContact = 'Enter a valid 10-digit phone number.';
+    if (nominatorContact && !nominatorPhoneRegex.test(nominatorContact)) {
+      nextErrors.nominatorContact = 'Enter a valid phone number (7–12 digits).';
       hasErrors = true;
     }
 
@@ -727,8 +903,13 @@ export default function NominatePage() {
         hasErrors = true;
       }
 
+      if (!c.subcategory.trim()) {
+        currentCioErrors.subcategory = 'SubCategory is required.';
+        hasErrors = true;
+      }
+
       if (!c.name.trim()) {
-        currentCioErrors.name = 'CIO name is required.';
+        currentCioErrors.name = 'Vendor name is required.';
         hasErrors = true;
       } else if (!nameRegex.test(c.name)) {
         currentCioErrors.name = 'Only alphabets are allowed.';
@@ -736,7 +917,7 @@ export default function NominatePage() {
       }
 
       if (!c.company.trim()) {
-        currentCioErrors.company = 'CIO company is required.';
+        currentCioErrors.company = 'Vendor company is required.';
         hasErrors = true;
       }
 
@@ -777,13 +958,16 @@ export default function NominatePage() {
         nominatorName,
         nominatorCompany,
         nominatorCity,
+        nominatorCountryCode,
         nominatorContact,
         nominatorEmail,
         nominees: cios.map((cio) => ({
           categoryId: cio.categoryId,
+          subCategoryId: cio.subcategory,
           contactName: cio.name,
           companyName: cio.company,
           contactEmail: cio.email,
+          countryCode: getDialCodeFromCountry(cio.countryCode),
           mobileNo: cio.mobile,
         })),
       });
@@ -816,8 +1000,60 @@ export default function NominatePage() {
             shortly and the nominated CIO(s) will be notified as described.
           </p>
           <p>
-            <Link href="/">Return to home</Link>
+            <Link href="/" className="nominate-home-button">
+              Return to home
+            </Link>
           </p>
+        </section>
+      </main>
+    );
+  }
+
+  if (nominationAvailability === 'checking') {
+    return (
+      <main className="nominate-page-container" aria-busy="true">
+        <div
+          className="nominate-status-spinner"
+          role="status"
+          aria-label="Checking nomination availability"
+        />
+      </main>
+    );
+  }
+
+  if (nominationAvailability === 'closed') {
+    return (
+      <main className="nominate-page-container">
+        <section className="nominate-success-section">
+          <h1>Nominations are currently closed</h1>
+          <p>Please check back later for updates on the nomination period.</p>
+          <p>
+            <Link href="/" className="nominate-home-button">
+              Return to home
+            </Link>
+          </p>
+        </section>
+      </main>
+    );
+  }
+
+  if (nominationAvailability === 'error') {
+    return (
+      <main className="nominate-page-container">
+        <section className="nominate-success-section" aria-live="polite">
+          <h1>Unable to check nomination availability</h1>
+          <p>{availabilityError || 'Please try again in a moment.'}</p>
+          <button
+            type="button"
+            className="nominate-btn nominate-btn-primary"
+            onClick={() => {
+              setNominationAvailability('checking');
+              setAvailabilityError(null);
+              setStatusRetryCount((count) => count + 1);
+            }}
+          >
+            Try again
+          </button>
         </section>
       </main>
     );
@@ -841,7 +1077,7 @@ export default function NominatePage() {
                   <legend className="nominate-legend">Nominator details</legend>
 
                   <label className="nominate-label">
-                    <span>Name of the Nominator *</span>
+                    <span>CIO&apos;s Name *</span>
                     <input
                       value={nominatorName}
                       onChange={(e) => {
@@ -859,7 +1095,7 @@ export default function NominatePage() {
                   </label>
 
                   <label className="nominate-label">
-                    <span>Name of the Nominator&apos;s Company *</span>
+                    <span>CIO&apos;s Company Name *</span>
                     <input
                       value={nominatorCompany}
                       onChange={(e) => {
@@ -877,7 +1113,7 @@ export default function NominatePage() {
                   </label>
 
                   <label className="nominate-label">
-                    <span>Nominator City *</span>
+                    <span>CIO&apos;s City *</span>
                     <input
                       value={nominatorCity}
                       onChange={(e) => {
@@ -886,7 +1122,7 @@ export default function NominatePage() {
                           setErrors({ ...errors, nominatorCity: undefined });
                         }
                       }}
-                      placeholder="eg. Mumbai"
+                      placeholder="eg. Dubai"
                       className="nominate-input-field"
                     />
                     {errors.nominatorCity && (
@@ -895,27 +1131,7 @@ export default function NominatePage() {
                   </label>
 
                   <label className="nominate-label">
-                    <span>Nominator Contact No</span>
-                    <input
-                      type="tel"
-                      value={nominatorContact}
-                      onChange={(e) => {
-                        setNominatorContact(e.target.value.replace(/[^0-9]/g, ''));
-                        if (errors.nominatorContact) {
-                          setErrors({ ...errors, nominatorContact: undefined });
-                        }
-                      }}
-                      maxLength={10}
-                      placeholder="9876543210"
-                      className="nominate-input-field"
-                    />
-                    {errors.nominatorContact && (
-                      <div className="registration-error">{errors.nominatorContact}</div>
-                    )}
-                  </label>
-
-                  <label className="nominate-label">
-                    <span>Nominator Email ID *</span>
+                    <span>CIO&apos;s Email ID *</span>
                     <input
                       type="email"
                       value={nominatorEmail}
@@ -931,120 +1147,243 @@ export default function NominatePage() {
                     {errors.nominatorEmail && (
                       <div className="registration-error">{errors.nominatorEmail}</div>
                     )}
-                    <br />
-                    <br />
+                  </label>
+
+                  <label className="nominate-label">
+                    <span>CIO&apos;s Country Code *</span>
+                    <select
+                      value={nominatorCountryCode}
+                      onChange={(e) => setNominatorCountryCode(e.target.value)}
+                      className="nominate-input-field"
+                    >
+                      {MIDDLE_EAST_COUNTRY_CODES.map(({ country, code }) => (
+                        <option key={country} value={code}>
+                          {country} ({code})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="nominate-label">
+                    <span>CIO&apos;s Contact No</span>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      value={nominatorContact}
+                      onChange={(e) => {
+                        setNominatorContact(e.target.value.replace(/[^0-9]/g, ''));
+                        if (errors.nominatorContact) {
+                          setErrors({ ...errors, nominatorContact: undefined });
+                        }
+                      }}
+                      maxLength={12}
+                      placeholder="Enter phone number"
+                      className="nominate-input-field"
+                    />
+                    {errors.nominatorContact && (
+                      <div className="registration-error">{errors.nominatorContact}</div>
+                    )}
                   </label>
                 </fieldset>
-
+                <br />
                 <fieldset className="nominate-fieldset">
-                  <legend className="nominate-legend">CIO nominations (up to {maxCios})</legend>
+                  <legend className="nominate-legend">You can recommend (up to {maxCios})</legend>
 
-                  {cios.map((c, idx) => (
-                    <div
-                      key={idx}
-                      className={`nominate-cio-block ${
-                        animatingCioIndex === idx && animationType === 'add' ? 'cio-slide-in' : ''
-                      } ${
-                        animatingCioIndex === idx && animationType === 'remove'
-                          ? 'cio-slide-out'
-                          : ''
-                      }`}
-                    >
-                      <div className="nominate-cio-top">
-                        <strong className="nominate-cio-title">CIO {idx + 1}</strong>
+                  {cios.map((c, idx) => {
+                    const subcategoryState = c.categoryId
+                      ? subcategoriesByCategory[c.categoryId]
+                      : undefined;
 
-                        {cios.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => removeCio(idx)}
-                            className="nominate-remove-btn"
-                          >
-                            Remove
-                          </button>
-                        )}
+                    return (
+                      <div
+                        key={idx}
+                        className={`nominate-cio-block ${
+                          animatingCioIndex === idx && animationType === 'add' ? 'cio-slide-in' : ''
+                        } ${
+                          animatingCioIndex === idx && animationType === 'remove'
+                            ? 'cio-slide-out'
+                            : ''
+                        }`}
+                      >
+                        <div className="nominate-cio-top">
+                          <strong className="nominate-cio-title">ICT Vendor {idx + 1}</strong>
+
+                          {cios.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => removeCio(idx)}
+                              className="nominate-remove-btn"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="nominate-fieldset">
+                          <div className="nominate-label">
+                            <span>Recommended ICT Vendor by Category *</span>
+                            <CustomDropdownSelect
+                              ariaLabel={`Recommended ICT Vendor by Category ${idx + 1}`}
+                              value={c.categoryId}
+                              options={categoryOptions.map((option) => ({
+                                value: option.id,
+                                label: option.name,
+                              }))}
+                              placeholder={
+                                isLoadingCategories
+                                  ? 'Loading categories...'
+                                  : categoryLoadError
+                                    ? 'Could not load categories'
+                                    : categoryOptions.length
+                                      ? '- Select Category -'
+                                      : 'No categories available'
+                              }
+                              disabled={isLoadingCategories}
+                              onChange={(categoryId) => handleCategoryChange(idx, categoryId)}
+                              onOpen={() => {
+                                if (categoryLoadError) {
+                                  setIsLoadingCategories(true);
+                                  setCategoryLoadError(null);
+                                  setCategoriesRetryCount((count) => count + 1);
+                                }
+                              }}
+                            />
+                            {errors.cios?.[idx]?.categoryId && (
+                              <div className="registration-error">
+                                {errors.cios[idx].categoryId}
+                              </div>
+                            )}
+                            {categoryLoadError && (
+                              <div className="registration-error">
+                                {categoryLoadError} Open this field to retry.
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="nominate-label">
+                            <span>SubCategory *</span>
+                            <CustomDropdownSelect
+                              ariaLabel={`SubCategory for ICT Vendor ${idx + 1}`}
+                              value={c.subcategory}
+                              options={
+                                subcategoryState?.status === 'loaded'
+                                  ? subcategoryState.options.map((option) => ({
+                                      value: option.id,
+                                      label: option.name,
+                                    }))
+                                  : []
+                              }
+                              placeholder={
+                                !c.categoryId
+                                  ? 'Select Category First'
+                                  : subcategoryState?.status === 'loading'
+                                    ? 'Loading subcategories...'
+                                    : subcategoryState?.status === 'error'
+                                      ? 'Could not load subcategories'
+                                      : subcategoryState?.options.length
+                                        ? '- Select SubCategory -'
+                                        : 'No subcategories available'
+                              }
+                              disabled={
+                                !c.categoryId ||
+                                !subcategoryState ||
+                                subcategoryState.status === 'loading'
+                              }
+                              onChange={(subcategory) => updateCio(idx, 'subcategory', subcategory)}
+                              onOpen={() => {
+                                if (subcategoryState?.status === 'error') {
+                                  loadSubcategories(c.categoryId);
+                                }
+                              }}
+                            />
+                            {errors.cios?.[idx]?.subcategory && (
+                              <div className="registration-error">
+                                {errors.cios[idx].subcategory}
+                              </div>
+                            )}
+                            {subcategoryState?.status === 'error' && (
+                              <div className="registration-error">
+                                {subcategoryState.error} Open this field to retry.
+                              </div>
+                            )}
+                            {subcategoryState?.status === 'loaded' &&
+                              subcategoryState.options.length === 0 && (
+                                <div className="registration-error">
+                                  No subcategories are available for this category.
+                                </div>
+                              )}
+                          </div>
+
+                          <label className="nominate-label">
+                            <span>ICT Vendor Contact Name *</span>
+                            <input
+                              value={c.name}
+                              onChange={(e) =>
+                                updateCio(idx, 'name', e.target.value.replace(/[^A-Za-z\s]/g, ''))
+                              }
+                              placeholder="Enter Vendor Contact Name"
+                              className="nominate-input-field"
+                            />
+                            {errors.cios?.[idx]?.name && (
+                              <div className="registration-error">{errors.cios[idx].name}</div>
+                            )}
+                          </label>
+
+                          <label className="nominate-label">
+                            <span>ICT Vendor Company Name *</span>
+                            <input
+                              value={c.company}
+                              onChange={(e) => updateCio(idx, 'company', e.target.value)}
+                              placeholder="Enter Vendor Company Name"
+                              className="nominate-input-field"
+                            />
+                            {errors.cios?.[idx]?.company && (
+                              <div className="registration-error">{errors.cios[idx].company}</div>
+                            )}
+                          </label>
+
+                          <label className="nominate-label">
+                            <span>Country Code</span>
+                            <CountryCodeSelect
+                              value={c.countryCode}
+                              onChange={(country) => updateCio(idx, 'countryCode', country ?? 'AE')}
+                            />
+                          </label>
+
+                          <label className="nominate-label">
+                            <span>Contact No.</span>
+                            <input
+                              type="tel"
+                              value={c.mobile}
+                              onChange={(e) =>
+                                updateCio(idx, 'mobile', e.target.value.replace(/[^0-9]/g, ''))
+                              }
+                              maxLength={10}
+                              placeholder="9876543210"
+                              className="nominate-input-field"
+                            />
+                            {errors.cios?.[idx]?.mobile && (
+                              <div className="registration-error">{errors.cios[idx].mobile}</div>
+                            )}
+                          </label>
+
+                          <label className="nominate-label">
+                            <span>Contact Email *</span>
+                            <input
+                              type="email"
+                              value={c.email}
+                              onChange={(e) => updateCio(idx, 'email', e.target.value)}
+                              placeholder="Enter Contact Email"
+                              className="nominate-input-field"
+                            />
+                            {errors.cios?.[idx]?.email && (
+                              <div className="registration-error">{errors.cios[idx].email}</div>
+                            )}
+                          </label>
+                        </div>
                       </div>
-
-                      <div className="nominate-fieldset">
-                        <label className="nominate-label">
-                          <span>Nominated CIO by Category *</span>
-                          <select
-                            value={c.categoryId}
-                            onChange={(e) => updateCio(idx, 'categoryId', e.target.value)}
-                            className="nominate-input-field"
-                          >
-                            <option value="">- Select Category -</option>
-                            {NOMINATION_CATEGORY_OPTIONS.map((option) => (
-                              <option key={option.id} value={option.id}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </select>
-                          {errors.cios?.[idx]?.categoryId && (
-                            <div className="registration-error">{errors.cios[idx].categoryId}</div>
-                          )}
-                        </label>
-
-                        <label className="nominate-label">
-                          <span>CIO Contact Name *</span>
-                          <input
-                            value={c.name}
-                            onChange={(e) =>
-                              updateCio(idx, 'name', e.target.value.replace(/[^A-Za-z\s]/g, ''))
-                            }
-                            placeholder="Enter CIO Contact Name"
-                            className="nominate-input-field"
-                          />
-                          {errors.cios?.[idx]?.name && (
-                            <div className="registration-error">{errors.cios[idx].name}</div>
-                          )}
-                        </label>
-
-                        <label className="nominate-label">
-                          <span>CIO Company Name *</span>
-                          <input
-                            value={c.company}
-                            onChange={(e) => updateCio(idx, 'company', e.target.value)}
-                            placeholder="Enter CIO Company Name"
-                            className="nominate-input-field"
-                          />
-                          {errors.cios?.[idx]?.company && (
-                            <div className="registration-error">{errors.cios[idx].company}</div>
-                          )}
-                        </label>
-
-                        <label className="nominate-label">
-                          <span>Contact Email *</span>
-                          <input
-                            type="email"
-                            value={c.email}
-                            onChange={(e) => updateCio(idx, 'email', e.target.value)}
-                            placeholder="Enter Contact Email"
-                            className="nominate-input-field"
-                          />
-                          {errors.cios?.[idx]?.email && (
-                            <div className="registration-error">{errors.cios[idx].email}</div>
-                          )}
-                        </label>
-
-                        <label className="nominate-label">
-                          <span>Mobile No.</span>
-                          <input
-                            type="tel"
-                            value={c.mobile}
-                            onChange={(e) =>
-                              updateCio(idx, 'mobile', e.target.value.replace(/[^0-9]/g, ''))
-                            }
-                            maxLength={10}
-                            placeholder="9876543210"
-                            className="nominate-input-field"
-                          />
-                          {errors.cios?.[idx]?.mobile && (
-                            <div className="registration-error">{errors.cios[idx].mobile}</div>
-                          )}
-                        </label>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </fieldset>
 
                 <div className="nominate-add-wrap">
@@ -1054,7 +1393,7 @@ export default function NominatePage() {
                     disabled={cios.length >= maxCios}
                     className="nominate-btn nominate-btn-add"
                   >
-                    + Add CIO
+                    + Add Vendor
                   </button>
                 </div>
               </form>
@@ -1078,11 +1417,11 @@ export default function NominatePage() {
           >
             {isSubmitting ? 'Submitting...' : 'Submit'}
           </button>
-
+          {/*
           <small className="nominate-submit-note">
             By submitting you agree that nominated CIOs will be contacted. All nominations are
             confidential.
-          </small>
+          </small> */}
         </div>
       </section>
     </main>

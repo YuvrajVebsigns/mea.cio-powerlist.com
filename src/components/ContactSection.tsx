@@ -828,9 +828,9 @@ export default function ContactSection() {
           <div className="contact-map">
             <Image
               src="/assets/map5.png"
-              alt="Global Map"
-              width={700}
-              height={500}
+              alt="Map showing CORE Media locations in Dubai, India, and Singapore"
+              width={1200}
+              height={630}
               className="contact-map-img"
               priority
             />
