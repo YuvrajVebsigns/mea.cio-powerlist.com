@@ -441,6 +441,14 @@ body {
   line-height: 1.7;
 }
 
+.partner-main-heading {
+  text-align: center;
+  font-size: 32px;
+  font-weight: 700;
+  color: #8e0101;
+  margin-bottom: 12px;
+}
+
 .winner-section-block {
   width: 100%;
   max-width: 1400px;
@@ -1189,14 +1197,6 @@ main {
     box-shadow 0.3s ease;
 }
 
-.navbar-hide {
-  transform: translate3d(0, -110%, 0);
-}
-
-.navbar-show {
-  transform: translate3d(0, 0, 0);
-}
-
 .navbar.scrolled {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
 }
@@ -1669,19 +1669,19 @@ main {
 /* India */
 .dot-1 {
   top: 45%;
-  left: 73%;
+  left: 71%;
 }
 
 /* Dubai */
 .dot-2 {
-  top: 36%;
+  top: 40%;
   left: 63%;
 }
 
 /* Singapore */
 .dot-3 {
-  top: 49%;
-  left: 83%;
+  top: 51%;
+  left: 78%;
 }
 
 .map-label {
@@ -1722,8 +1722,8 @@ main {
 }
 
 .label-3 {
-  top: 49%;
-  left: 83%;
+  top: 51%;
+  left: 86%;
 }
 
 @media (max-width: 768px) {
@@ -7201,7 +7201,7 @@ main {
 
 .blogs-section {
   width: 100%;
-  padding: 36px 20px 110px;
+  padding: 40px 20px 50px;
   background: #f5f1f1;
 }
 
@@ -7315,7 +7315,7 @@ main {
 
 .ict-leaders-image-card {
   position: relative;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 8;
   overflow: hidden;
   border: 1px solid rgba(142, 1, 1, 0.12);
   border-radius: 18px;
@@ -7324,13 +7324,8 @@ main {
 }
 
 .ict-leaders-image {
-  object-fit: cover;
-  object-position: center 25%;
-  transition: transform 0.45s ease;
-}
-
-.ict-leaders-image-card:hover .ict-leaders-image {
-  transform: scale(1.05);
+  object-fit: contain;
+  object-position: center;
 }
 
 @keyframes ict-leaders-slide-in {
@@ -7357,10 +7352,6 @@ main {
   .ict-leaders-carousel-slide {
     gap: 10px;
   }
-
-  .ict-leaders-image-card {
-    aspect-ratio: 1;
-  }
 }
 
 /* =========================
@@ -7369,7 +7360,7 @@ main {
 
 .blogs-heading {
   text-align: center;
-  margin-bottom: 70px;
+  margin-bottom: 40px;
 }
 
 .expertise-label-icon {
@@ -9928,7 +9919,7 @@ main {
 }
 
 .nominate-card-header::after {
-  content: 'Complete nominee details to submit your nomination.';
+  content: 'You can nominate up to 10 Influential CIOs by clicking on the "Add CIO" button.';
   display: block;
   margin-top: 8px;
   color: #6a5555;
@@ -11961,7 +11952,6 @@ s .dialogues-badge-mark {
 }
 
 .footer-logo img {
-  margin-top: -140px;
   width: 150px;
   height: auto;
   object-fit: contain;
@@ -12256,12 +12246,10 @@ s .dialogues-badge-mark {
   }
 
   .footer-logo {
-    margin-top: 20px;
     width: 170px;
   }
 
   .footer-logo img {
-    margin-top: 20px;
     width: 170px;
   }
 }
@@ -12820,7 +12808,7 @@ s .dialogues-badge-mark {
 }
 
 .social-media-container {
-  max-width: 1180px;
+  max-width: 1330px;
   margin: 0 auto;
 }
 
@@ -12942,8 +12930,8 @@ s .dialogues-badge-mark {
   max-width: 900px;
   margin: 0 0 34px;
   color: #8e0101;
-  font-size: clamp(32px, 4vw, 46px);
-  font-weight: 700;
+  font-size: clamp(32px, 4vw, 38px);
+  font-weight: 540;
   letter-spacing: -0.03em;
   line-height: 1.12;
   text-transform: none;
@@ -13423,7 +13411,7 @@ s .dialogues-badge-mark {
 }
 
 .winner-profile-card:hover .winner-profile-image {
-  transform: scale(1.08);
+  transform: none;
 }
 
 .speaker-profile-card .winner-profile-image {
@@ -13591,7 +13579,7 @@ s .dialogues-badge-mark {
 }
 
 .partner-card {
-  padding: 22px;
+  /* padding: 22px; */
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(164, 0, 0, 0.08);

@@ -239,6 +239,7 @@ export default function PartnerDetailClient({ slug }: PartnerDetailClientProps) 
   const year = slug.match(/\d{4}$/)?.[0];
   const partnerGroups = getPartnerGroups(page);
   const { authorGroups, ungroupedGroups } = splitPartnerGroups(partnerGroups);
+  const partnerCount = partnerGroups.reduce((total, group) => total + group.partners.length, 0);
 
   const renderPartnerGrid = (
     group: PartnerGroupData | PartnerAuthorGroupData,
@@ -312,33 +313,38 @@ export default function PartnerDetailClient({ slug }: PartnerDetailClientProps) 
   };
 
   return (
-    <main>
-      <section className="partner2026-section">
-        <div className="partner2026-container">
-          <div className="partner2026-heading">
-            <span className="partner2026-label">{`PARTNERS${year ? ` ${year}` : ''}`}</span>
-            <h1 className="partner2026-title">
-              Celebrating Our <span>Valued Partners</span>
-            </h1>
-            {page.shortDescription ? (
-              <p className="partner2026-description">{page.shortDescription}</p>
-            ) : null}
-          </div>
-
-          {partnerGroups.length > 0 ? (
-            <>
-              {authorGroups.map((group, groupIndex) => renderAuthorGroup(group, groupIndex))}
-              {ungroupedGroups.map((group, groupIndex) =>
-                renderPartnerGrid(group, authorGroups.length + groupIndex),
-              )}
-            </>
-          ) : (
-            <section className="partner-group">
-              <p>No partner logos were found for this page.</p>
-            </section>
-          )}
-        </div>
+    <main className="winners-detail-page">
+      <section className="winners-detail-card">
+        <p className="winners-kicker">{`Partners${year ? ` ${year}` : ''}`}</p>
+        <h1>{page.title}</h1>
+        {page.shortDescription ? (
+          <p className="winners-detail-summary">{page.shortDescription}</p>
+        ) : null}
       </section>
+
+      {partnerCount > 0 ? (
+        <section className="winner-section-block">
+          <div className="winner-section-header winner-section-header--centered">
+            {/* <h2 className="partner-main-heading">Our Esteemed Partners</h2> */}
+            <span>{partnerCount} Partners</span>
+          </div>
+        </section>
+      ) : null}
+
+      <div className="partner2026-container">
+        {partnerGroups.length > 0 ? (
+          <>
+            {authorGroups.map((group, groupIndex) => renderAuthorGroup(group, groupIndex))}
+            {ungroupedGroups.map((group, groupIndex) =>
+              renderPartnerGrid(group, authorGroups.length + groupIndex),
+            )}
+          </>
+        ) : (
+          <section className="partner-group">
+            <p>No partner logos were found for this page.</p>
+          </section>
+        )}
+      </div>
     </main>
   );
 }

@@ -1,18 +1,3 @@
-// src/app/partners/past-key-partner/page.tsx
-
-// export default function PastKeyPartnerPage() {
-//   return (
-//     <main>
-//       <section className="past-key-partner-section">
-//         <div className="past-key-partner-container">
-//           <h1>Past Key Partners</h1>
-//           <p>Our valued partners who have supported us over the years.</p>
-//         </div>
-//       </section>
-//     </main>
-//   );
-// }
-
 export default function PastKeyPartnerPage() {
   const partnerGroups = [
     {

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 export default function AboutUsPage() {
   return (
     <section className="social-media-section iconic-cio-section">
@@ -34,6 +35,11 @@ export default function AboutUsPage() {
               culture of excellence within the ICT sector.
             </p>
           </article>
+        </div>
+        <div className="social-media-back">
+          <Link href="/" className="social-media-back-btn">
+            ← Back
+          </Link>
         </div>
       </div>
     </section>

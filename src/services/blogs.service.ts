@@ -48,14 +48,14 @@ export interface WebsiteBlogsResponse {
   message: string;
   data: {
     data: WebsiteBlogItem[];
-    meta?: {
+    meta?: Partial<{
       total: number;
       page: number;
       limit: number;
       totalPages: number;
       hasNextPage: boolean;
       hasPreviousPage: boolean;
-    };
+    }>;
   };
 }
 
@@ -660,6 +660,77 @@ function buildFallbackResponse(page = 1, limit = 10, domain?: string) {
   } satisfies WebsiteBlogsResponse;
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function extractBlogItems(value: unknown): WebsiteBlogItem[] | null {
+  if (Array.isArray(value)) return value as WebsiteBlogItem[];
+
+  const record = asRecord(value);
+  if (!record) return null;
+
+  for (const key of [
+    'data',
+    'blogs',
+    'items',
+    'results',
+    'records',
+    'list',
+    'posts',
+    'blogPosts',
+  ]) {
+    const collection = record[key];
+    if (Array.isArray(collection)) return collection as WebsiteBlogItem[];
+
+    const nestedItems = extractBlogItems(collection);
+    if (nestedItems) return nestedItems;
+  }
+
+  return null;
+}
+
+function extractBlogMeta(value: unknown) {
+  const record = asRecord(value);
+  if (!record) return undefined;
+
+  for (const candidate of [record.meta, record.pagination, record.data]) {
+    const meta = asRecord(candidate);
+    if (meta && ['total', 'page', 'limit', 'totalPages'].some((key) => key in meta)) {
+      return {
+        total: typeof meta.total === 'number' ? meta.total : undefined,
+        page: typeof meta.page === 'number' ? meta.page : undefined,
+        limit: typeof meta.limit === 'number' ? meta.limit : undefined,
+        totalPages: typeof meta.totalPages === 'number' ? meta.totalPages : undefined,
+        hasNextPage: typeof meta.hasNextPage === 'boolean' ? meta.hasNextPage : undefined,
+        hasPreviousPage:
+          typeof meta.hasPreviousPage === 'boolean' ? meta.hasPreviousPage : undefined,
+      };
+    }
+  }
+
+  return undefined;
+}
+
+function normalizeWebsiteBlogsResponse(value: unknown): WebsiteBlogsResponse | null {
+  const record = asRecord(value);
+  if (record?.success === false) return null;
+
+  const items = extractBlogItems(value);
+  if (!items) return null;
+
+  return {
+    success: record?.success !== false,
+    message: typeof record?.message === 'string' ? record.message : '',
+    data: {
+      data: items,
+      meta: extractBlogMeta(record?.data) ?? extractBlogMeta(record),
+    },
+  };
+}
+
 export async function fetchWebsiteBlogs(page = 1, limit = 10, search = '') {
   const searchParams = new URLSearchParams({
     page: String(page),
@@ -693,16 +764,15 @@ export async function fetchWebsiteBlogs(page = 1, limit = 10, search = '') {
 
     const url = `/api/v1/website/blogs?${searchParams.toString()}`;
 
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = { 'x-website-domain': domain };
     if (auth?.token) headers['Authorization'] = `Bearer ${auth.token}`;
     if (auth?.websiteId) headers['x-website-id'] = String(auth.websiteId);
 
     try {
-      const response = await apiFetch<WebsiteBlogsResponse>(url, { requireAuth: false, headers });
+      const response = await apiFetch<unknown>(url, { requireAuth: false, headers });
+      const normalizedResponse = normalizeWebsiteBlogsResponse(response);
 
-      if (response && response.success && response.data?.data) {
-        return response;
-      }
+      if (normalizedResponse) return normalizedResponse;
     } catch (err: unknown) {
       // If we get a 401 from the blogs endpoint, the website token may be missing/expired.
       // Clear cached websiteAuth and retry once to obtain a fresh token.
@@ -721,15 +791,15 @@ export async function fetchWebsiteBlogs(page = 1, limit = 10, search = '') {
             const retryHeaders: Record<string, string> = {
               Authorization: `Bearer ${freshAuth.token}`,
               'x-website-id': String(freshAuth.websiteId),
+              'x-website-domain': domain,
             };
 
-            const retryRes = await apiFetch<WebsiteBlogsResponse>(url, {
+            const retryRes = await apiFetch<unknown>(url, {
               requireAuth: false,
               headers: retryHeaders,
             });
-            if (retryRes && retryRes.success && retryRes.data?.data) {
-              return retryRes;
-            }
+            const normalizedRetryResponse = normalizeWebsiteBlogsResponse(retryRes);
+            if (normalizedRetryResponse) return normalizedRetryResponse;
           }
         } catch {
           // ignore and let fallback proceed

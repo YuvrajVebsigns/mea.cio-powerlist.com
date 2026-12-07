@@ -112,7 +112,7 @@ function SpeakerProfileCard({ profile }: { profile: unknown }) {
             : 'Company info unavailable'}
         </p>
         {typeof entry.quote === 'string' && entry.quote ? (
-          <p className="winner-profile-company">&quot;{entry.quote}&quot;</p>
+          <p className="winner-profile-company">{entry.quote}</p>
         ) : null}
       </div>
     </article>

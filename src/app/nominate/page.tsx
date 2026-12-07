@@ -1077,7 +1077,7 @@ export default function NominatePage() {
                   <legend className="nominate-legend">Nominator details</legend>
 
                   <label className="nominate-label">
-                    <span>CIO&apos;s Name *</span>
+                    <span>Name of the Nominator *</span>
                     <input
                       value={nominatorName}
                       onChange={(e) => {
@@ -1095,7 +1095,7 @@ export default function NominatePage() {
                   </label>
 
                   <label className="nominate-label">
-                    <span>CIO&apos;s Company Name *</span>
+                    <span>Name of the Nominators Company *</span>
                     <input
                       value={nominatorCompany}
                       onChange={(e) => {
@@ -1113,7 +1113,7 @@ export default function NominatePage() {
                   </label>
 
                   <label className="nominate-label">
-                    <span>CIO&apos;s City *</span>
+                    <span>Nominator City *</span>
                     <input
                       value={nominatorCity}
                       onChange={(e) => {
@@ -1131,7 +1131,7 @@ export default function NominatePage() {
                   </label>
 
                   <label className="nominate-label">
-                    <span>CIO&apos;s Email ID *</span>
+                    <span>Nominator Email ID *</span>
                     <input
                       type="email"
                       value={nominatorEmail}
@@ -1150,7 +1150,7 @@ export default function NominatePage() {
                   </label>
 
                   <label className="nominate-label">
-                    <span>CIO&apos;s Country Code *</span>
+                    <span>Country Code *</span>
                     <select
                       value={nominatorCountryCode}
                       onChange={(e) => setNominatorCountryCode(e.target.value)}
@@ -1165,7 +1165,7 @@ export default function NominatePage() {
                   </label>
 
                   <label className="nominate-label">
-                    <span>CIO&apos;s Contact No</span>
+                    <span>Nominator Contact No</span>
                     <input
                       type="tel"
                       inputMode="numeric"

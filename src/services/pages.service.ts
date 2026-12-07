@@ -21,7 +21,7 @@ export interface WebsitePageSection {
 }
 
 export interface WebsitePage {
-  siteId: string;
+  siteId?: string;
   title: string;
   slug: string;
   shortDescription?: string;
@@ -49,6 +49,47 @@ export interface WebsitePagesResponse {
   data: WebsitePage[];
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function normalizeWebsitePage(value: unknown): WebsitePage | null {
+  const record = asRecord(value);
+  if (!record || typeof record.slug !== 'string' || !record.slug.trim()) return null;
+
+  return {
+    ...record,
+    title: typeof record.title === 'string' ? record.title : record.slug,
+    slug: record.slug,
+    siteId: typeof record.siteId === 'string' ? record.siteId : undefined,
+  } as WebsitePage;
+}
+
+function extractPages(value: unknown): WebsitePage[] | null {
+  if (Array.isArray(value)) {
+    return value.map(normalizeWebsitePage).filter((page): page is WebsitePage => page !== null);
+  }
+
+  const record = asRecord(value);
+  if (!record) return null;
+
+  for (const key of ['data', 'pages', 'items', 'results']) {
+    const collection = record[key];
+    if (Array.isArray(collection)) {
+      return collection
+        .map(normalizeWebsitePage)
+        .filter((page): page is WebsitePage => page !== null);
+    }
+
+    const nestedPages = extractPages(collection);
+    if (nestedPages) return nestedPages;
+  }
+
+  return null;
+}
+
 async function getWebsitePageHeaders() {
   const domain = getWebsiteDomain();
   const auth = await ensureWebsiteAuth(domain);
@@ -60,23 +101,48 @@ async function getWebsitePageHeaders() {
 }
 
 export async function fetchWebsitePages() {
-  const response = await apiFetch<WebsitePagesResponse>(API_ENDPOINTS.WEBSITE.PAGES.BASE, {
+  const response = await apiFetch<unknown>(API_ENDPOINTS.WEBSITE.PAGES.BASE, {
     requireAuth: false,
     method: 'GET',
     headers: await getWebsitePageHeaders(),
   });
+  const responseRecord = asRecord(response);
+  const pages = extractPages(response);
 
-  if (!response.success || !Array.isArray(response.data)) {
-    throw new Error(response.message || 'Unable to load website pages.');
+  if (responseRecord?.success === false || !pages) {
+    throw new Error(
+      (typeof responseRecord?.message === 'string' && responseRecord.message) ||
+        'Unable to load website pages.',
+    );
   }
 
-  return response.data;
+  return pages;
 }
 
 export async function fetchWebsitePageBySlug(slug: string) {
-  return apiFetch<WebsitePageResponse>(API_ENDPOINTS.WEBSITE.PAGES.BY_SLUG(slug), {
+  const response = await apiFetch<unknown>(API_ENDPOINTS.WEBSITE.PAGES.BY_SLUG(slug), {
     requireAuth: false,
     method: 'GET',
     headers: await getWebsitePageHeaders(),
   });
+  const responseRecord = asRecord(response);
+  const responseData = asRecord(responseRecord?.data) ?? responseRecord;
+  const pageRecord =
+    responseData && !('slug' in responseData) && !('title' in responseData)
+      ? (asRecord(responseData.data) ?? asRecord(responseData.page) ?? asRecord(responseData.item))
+      : responseData;
+  const page = normalizeWebsitePage(pageRecord);
+
+  if (responseRecord?.success === false || !page) {
+    throw new Error(
+      (typeof responseRecord?.message === 'string' && responseRecord.message) ||
+        'Unable to load website page.',
+    );
+  }
+
+  return {
+    success: responseRecord?.success !== false,
+    message: typeof responseRecord?.message === 'string' ? responseRecord.message : '',
+    data: page,
+  } satisfies WebsitePageResponse;
 }

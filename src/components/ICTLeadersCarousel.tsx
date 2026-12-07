@@ -69,6 +69,7 @@ export default function ICTLeadersCarousel() {
                 fill
                 sizes="(max-width: 768px) 33vw, 360px"
                 className="ict-leaders-image"
+                style={{ objectFit: 'contain' }}
               />
             </div>
           );
