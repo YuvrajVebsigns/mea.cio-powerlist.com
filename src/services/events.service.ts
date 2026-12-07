@@ -9,11 +9,71 @@ import { apiFetch } from '@/services/apiFetch';
 
 export type WebsiteEvent = {
   id: string;
+  slug?: string;
+  eventSlug?: string;
   title?: string;
   description?: string;
   startsAt?: string;
   [key: string]: unknown;
 };
+
+const EVENT_IMAGE_FIELDS = [
+  'image',
+  'imageUrl',
+  'heroImage',
+  'heroImageUrl',
+  'banner',
+  'bannerImage',
+  'coverImage',
+  'featuredImage',
+  'thumbnail',
+  'thumbnailUrl',
+  'eventImage',
+  'posterImage',
+];
+
+const IMAGE_SOURCE_FIELDS = [
+  'original',
+  'large',
+  'medium',
+  'thumbnail',
+  'small',
+  'url',
+  'src',
+  'imageUrl',
+  'path',
+  'file',
+];
+
+export const FALLBACK_EVENT_IMAGE = '/assets/blogs/blog-1.webp';
+
+export function getWebsiteEventSlug(event: WebsiteEvent): string {
+  const providedSlug = [event.slug, getStringValue(event.eventSlug)].find((value) => value?.trim());
+  if (providedSlug?.trim()) return providedSlug.trim();
+
+  const title =
+    [event.title, getStringValue(event.name), getStringValue(event.eventName)].find((value) =>
+      value?.trim(),
+    ) ?? '';
+  return (
+    title
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'event'
+  );
+}
+
+export function isMeaCioPowerlistEvent(event: WebsiteEvent): boolean {
+  const title =
+    [event.title, getStringValue(event.name), getStringValue(event.eventName)].find((value) =>
+      value?.trim(),
+    ) ?? '';
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .includes('meaciopowerlist');
+}
 
 type RawEvent = Record<string, unknown>;
 
@@ -27,6 +87,27 @@ function getRecordValue(source: unknown, key: string): unknown {
 
 function getStringValue(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined;
+}
+
+function getImageSource(value: unknown): string | undefined {
+  if (typeof value === 'string') return value.trim() || undefined;
+  if (!isRecord(value)) return undefined;
+
+  for (const field of IMAGE_SOURCE_FIELDS) {
+    const source = getImageSource(value[field]);
+    if (source) return source;
+  }
+
+  return undefined;
+}
+
+export function getWebsiteEventImage(event: WebsiteEvent): string {
+  for (const field of EVENT_IMAGE_FIELDS) {
+    const source = getImageSource(event[field]);
+    if (source) return source;
+  }
+
+  return FALLBACK_EVENT_IMAGE;
 }
 
 export function readStoredWebsiteAuth(): WebsiteAuth | null {

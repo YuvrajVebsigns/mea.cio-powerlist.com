@@ -2,27 +2,51 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useScrollAnimation } from '@/hooks/useScrollAnimation';
 import { useEffect, useState } from 'react';
-import { fetchWebsiteEvents, WebsiteEvent } from '@/services/events.service';
+import {
+  fetchWebsiteEvents,
+  getWebsiteEventImage,
+  getWebsiteEventSlug,
+  isMeaCioPowerlistEvent,
+  WebsiteEvent,
+} from '@/services/events.service';
 
-function getSafeImageSrc(item: WebsiteEvent): string {
-  const image =
-    typeof item.image === 'string' && item.image.trim()
-      ? item.image
-      : typeof item.heroImage === 'string' && item.heroImage.trim()
-        ? item.heroImage
-        : typeof item.banner === 'string' && item.banner.trim()
-          ? item.banner
-          : '';
+type EventModeFilter = 'All' | 'Online' | 'Offline';
 
-  return image || '/assets/blogs/blog-1.webp';
+function getEventValue(event: WebsiteEvent, keys: string[]): string | undefined {
+  for (const key of keys) {
+    const value = event[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+    if (typeof value === 'number') return String(value);
+    if (typeof value === 'object' && value !== null) {
+      const record = value as Record<string, unknown>;
+      const nestedValue = record.name ?? record.city ?? record.title ?? record.label;
+      if (typeof nestedValue === 'string' && nestedValue.trim()) return nestedValue.trim();
+    }
+  }
+
+  return undefined;
+}
+
+function getEventMode(event: WebsiteEvent): Exclude<EventModeFilter, 'All'> | undefined {
+  const isOnline = event.isOnline ?? event.online;
+  if (typeof isOnline === 'boolean') return isOnline ? 'Online' : 'Offline';
+
+  const mode = String(
+    getEventValue(event, ['mode', 'eventMode', 'format', 'attendanceMode', 'deliveryMode']) ?? '',
+  ).toLowerCase();
+
+  if (/\bonline\b|\bvirtual\b|\bwebinar\b/.test(mode)) return 'Online';
+  if (/\boffline\b|\bin.?person\b|\bon.?site\b|\bphysical\b/.test(mode)) return 'Offline';
+
+  return undefined;
 }
 
 export default function EventsPage() {
   const [events, setEvents] = useState<WebsiteEvent[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [modeFilter, setModeFilter] = useState<EventModeFilter>('All');
 
   useEffect(() => {
     let isMounted = true;
@@ -53,74 +77,68 @@ export default function EventsPage() {
     };
   }, []);
 
-  const heroMediaRef = useScrollAnimation<HTMLDivElement>({
-    animationClass: 'animate-fade-in-right',
-    initialTransform: 'translateX(40px)',
-    threshold: 0.12,
-    once: false,
-  });
-
-  const heroContentRef = useScrollAnimation<HTMLDivElement>({
-    animationClass: 'animate-fade-in-left',
-    initialTransform: 'translateX(-40px)',
-    threshold: 0.12,
-    once: false,
-  });
-
-  const leftRef = useScrollAnimation<HTMLDivElement>({
-    animationClass: 'animate-fade-in-left',
-    initialTransform: 'translateX(-40px)',
-    threshold: 0.12,
-    once: false,
-  });
-
-  const rightRef = useScrollAnimation<HTMLDivElement>({
-    animationClass: 'animate-fade-in-right',
-    initialTransform: 'translateX(40px)',
-    threshold: 0.12,
-    once: false,
-  });
+  const visibleEvents = events?.filter((item) => !isMeaCioPowerlistEvent(item)) ?? null;
+  const filteredEvents =
+    visibleEvents?.filter((event) => {
+      if (modeFilter === 'All') return true;
+      return getEventMode(event) === modeFilter;
+    }) ?? null;
 
   return (
     <>
-      <section className="blog-hero">
-        <div className="blog-hero-media" ref={heroMediaRef}>
-          <Image
-            src="/assets/blogs/blog-1.webp"
-            alt="Events"
-            fill
-            priority
-            sizes="100vw"
-            className="blog-hero-image"
-          />
+      <section className="events-index-hero">
+        <div className="events-index-stage" aria-hidden="true">
+          <div className="events-index-spotlights">
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
+          <div className="events-index-stage-screen">CONNECT. ENGAGE. GROW.</div>
+          <div className="events-index-stage-platform" />
+          <div className="events-index-stage-floor" />
         </div>
-
-        <div className="blog-hero-overlay" />
-
-        <div className="blog-hero-content" ref={heroContentRef}>
-          <h1>Event Calendar</h1>
-
-          <div className="blog-breadcrumb">
+        <div className="events-index-hero-content">
+          <div className="events-index-brand">CORE | EVENTS</div>
+          <h1>
+            Event <span>Highlights</span>
+          </h1>
+          <p>Where technology leaders connect and ideas take shape.</p>
+          <div className="events-index-breadcrumb">
             <Link href="/" className="blog-breadcrumb-home">
               <Image
-                src="/assets/home/home.png" // Replace with your image path
+                src="/assets/home/home.png"
                 alt="Home"
-                width={38}
-                height={48}
+                width={16}
+                height={16}
                 className="blog-home-icon"
               />
               <span>Home</span>
             </Link>
-
-            <span>&gt;</span>
-
-            <p>Event</p>
+            <span aria-hidden="true">&gt;</span>
+            <span>Events</span>
           </div>
         </div>
       </section>
 
-      <section className="project-section">
-        <div className="project-container">
+      <section className="events-index-section" aria-label="Browse events">
+        <div className="events-index-container">
+          {!isLoading && !loadError && visibleEvents && visibleEvents.length > 0 ? (
+            <div className="events-index-filters" role="group" aria-label="Filter events by mode">
+              {(['All', 'Online', 'Offline'] as const).map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  className={`events-index-filter ${modeFilter === filter ? 'is-active' : ''}`}
+                  aria-pressed={modeFilter === filter}
+                  onClick={() => setModeFilter(filter)}
+                >
+                  {filter}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
           {isLoading ? (
             <div className="events-loading" role="status" aria-label="Loading events">
               <span className="events-loading-spinner" aria-hidden="true" />
@@ -129,61 +147,51 @@ export default function EventsPage() {
             <p className="events-error" role="alert">
               {loadError}
             </p>
-          ) : events && events.length > 0 ? (
-            <div className="project-grid">
-              {events.map((item: WebsiteEvent, index: number) => {
+          ) : filteredEvents && filteredEvents.length > 0 ? (
+            <div className="events-page-grid">
+              {filteredEvents.map((item: WebsiteEvent) => {
                 const title = String(item.title ?? item.name ?? item.eventName ?? 'Event');
-                const slug =
-                  item.id && typeof item.id === 'string'
-                    ? item.id
-                    : title
-                        .toLowerCase()
-                        .replace(/\s+/g, '-')
-                        .replace(/[^a-z0-9-]/g, '');
-
-                const imageSrc = getSafeImageSrc(item);
-                const category =
-                  typeof item.category === 'string' && item.category.trim()
-                    ? item.category
-                    : 'Events';
-
-                const ref = index % 2 === 0 ? leftRef : rightRef;
+                const slug = getWebsiteEventSlug(item);
+                const imageSrc = getWebsiteEventImage(item);
 
                 return (
-                  <Link key={slug} href={`/events/${slug}`}>
-                    <div className="project-card" ref={ref}>
-                      <div className="project-image-wrap">
+                  <Link
+                    key={item.id || slug}
+                    href={`/events/${encodeURIComponent(slug)}`}
+                    className="events-page-card-link"
+                  >
+                    <article className="events-page-card">
+                      <div className="events-page-card-image">
                         <Image
                           src={imageSrc}
                           alt={title}
                           fill
-                          sizes="(max-width: 768px) 100vw, 50vw"
-                          className="project-image"
+                          sizes="(max-width: 620px) 100vw, (max-width: 1000px) 50vw, 40vw"
+                          className="events-page-card-photo"
                           unoptimized
                         />
-                      </div>
-
-                      <div className="project-overlay">
-                        <span className="project-category">{category}</span>
-
-                        <div className="project-content">
-                          <h3>{title}</h3>
+                        <div className="events-page-card-overlay">
+                          <h2>{title}</h2>
                         </div>
                       </div>
-                    </div>
+                    </article>
                   </Link>
                 );
               })}
             </div>
           ) : (
             <div className="events-empty">
-              <Image
-                src="/assets/events/noevents.webp"
-                alt="No events available"
-                width={400}
-                height={400}
-                className="events-empty-image"
-              />
+              {modeFilter === 'All' ? (
+                <Image
+                  src="/assets/events/noevents.webp"
+                  alt="No events available"
+                  width={400}
+                  height={400}
+                  className="events-empty-image"
+                />
+              ) : (
+                <p>No {modeFilter.toLowerCase()} events are available.</p>
+              )}
             </div>
           )}
         </div>

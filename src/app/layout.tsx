@@ -35,9 +35,11 @@ export default function RootLayout({
         <ScrollProgress />
         <ScrollAnimator />
         <QueryProvider>
-          <TrackingProvider>{children}</TrackingProvider>
+          <TrackingProvider>
+            {children}
+            <Footer />
+          </TrackingProvider>
         </QueryProvider>
-        <Footer />
       </body>
     </html>
   );

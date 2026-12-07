@@ -8,6 +8,7 @@ import BlogsSection from '@/components/BlogsSection';
 import ICTLeadersSection from '@/components/ICTLeadersSection';
 // import DialoguesSection from '@/components/DialoguesSection';
 // import CIOPowerListProcess from '@/components/Process';
+import ProjectsSection from '@/components/ProjectsSection';
 
 export default function Home() {
   return (
@@ -19,7 +20,7 @@ export default function Home() {
       {/* <TeamSection /> */}
       {/* <KeyClient /> */}
       {/* <CIOPowerListProcess /> */}
-      {/*Events <ProjectsSection /> */}
+      <ProjectsSection />
       {/* <ResearchSection />
       <Brands /> */}
       {/* <FAQSection /> */}

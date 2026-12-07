@@ -218,6 +218,22 @@ const SERVICE_OPTIONS = [
   'Video Content',
 ];
 
+function isAutomaticCaptchaPopup(message: string): boolean {
+  const automaticCaptchaMessages = [
+    'captcha verification expired',
+    'captcha verification failed',
+    'captcha verification timed out',
+    'captcha configuration is missing',
+    'security verification could not be completed',
+    'unable to load captcha',
+    'unable to connect to captcha',
+    'captcha domain is not authorized',
+  ];
+
+  const normalizedMessage = message.toLowerCase();
+  return automaticCaptchaMessages.some((prefix) => normalizedMessage.startsWith(prefix));
+}
+
 const TURNSTILE_SCRIPT_SRC =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
@@ -310,8 +326,6 @@ export default function ContactSection() {
     if (!turnstileSiteKey) {
       setCaptchaStatus('error');
 
-      setPopupMessage('CAPTCHA configuration is missing. Please try again later.');
-
       return;
     }
 
@@ -324,8 +338,6 @@ export default function ContactSection() {
 
       if (!window.turnstile) {
         setCaptchaStatus('error');
-
-        setPopupMessage('Unable to load CAPTCHA verification. Please try again later.');
 
         return;
       }
@@ -396,14 +408,12 @@ export default function ContactSection() {
             setCaptchaStatus('ready');
 
             setIsRefreshingCaptcha(false);
-
-            setPopupMessage('CAPTCHA verification expired. Please verify again.');
           },
 
           /*
            * Turnstile error.
            */
-          'error-callback': (errorCode) => {
+          'error-callback': () => {
             if (cancelled) {
               return;
             }
@@ -413,14 +423,6 @@ export default function ContactSection() {
             setCaptchaStatus('error');
 
             setIsRefreshingCaptcha(false);
-
-            if (errorCode === '110200') {
-              setPopupMessage(
-                'CAPTCHA domain is not authorized in Cloudflare. Please add this website hostname to Turnstile Hostname Management.',
-              );
-            } else {
-              setPopupMessage('CAPTCHA verification failed. Please try again.');
-            }
           },
 
           /*
@@ -436,8 +438,6 @@ export default function ContactSection() {
             setCaptchaStatus('ready');
 
             setIsRefreshingCaptcha(false);
-
-            setPopupMessage('CAPTCHA verification timed out. Please try again.');
           },
         });
 
@@ -456,8 +456,6 @@ export default function ContactSection() {
         setCaptchaStatus('ready');
       } catch {
         setCaptchaStatus('error');
-
-        setPopupMessage('Unable to load CAPTCHA. Please try again later.');
       }
     };
 
@@ -501,8 +499,6 @@ export default function ContactSection() {
       }
 
       setCaptchaStatus('error');
-
-      setPopupMessage('Unable to connect to CAPTCHA service. Please try again later.');
     });
 
     document.head.appendChild(script);
@@ -863,7 +859,7 @@ export default function ContactSection() {
           <div className="contact-header-row">
             <div className="contact-badge">⬢ GET IN TOUCH</div>
 
-            {popupMessage && (
+            {popupMessage && !isAutomaticCaptchaPopup(popupMessage) && (
               <div className="contact-popup" role="status" aria-live="polite">
                 <span className="contact-popup-dot" aria-hidden="true" />
 
@@ -1007,7 +1003,7 @@ export default function ContactSection() {
                     {captchaStatus === 'verified'
                       ? 'Verification successful'
                       : captchaStatus === 'verifying'
-                        ? 'Verifying...'
+                        ? 'Security check in progress'
                         : captchaStatus === 'error'
                           ? 'Verification failed'
                           : 'Verify you are human'}
@@ -1017,7 +1013,7 @@ export default function ContactSection() {
                     {captchaStatus === 'verified'
                       ? 'You can now submit the form.'
                       : captchaStatus === 'verifying'
-                        ? 'Cloudflare is checking your request.'
+                        ? 'Please wait while we securely verify your request.'
                         : captchaStatus === 'error'
                           ? 'Please try again.'
                           : !isFormComplete

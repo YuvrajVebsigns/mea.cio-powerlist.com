@@ -40,6 +40,7 @@ export default function Navbar() {
   const isSpeakerPage = pathname.startsWith('/speakers');
   const isPartnerPage = pathname.startsWith('/partners');
   const isEventHighlightsPage = pathname.startsWith('/event-highlights');
+  const isEventsListingPage = pathname === '/events';
 
   const openWinners = () => {
     if (winnersCloseTimer.current) clearTimeout(winnersCloseTimer.current);
@@ -143,7 +144,11 @@ export default function Navbar() {
   );
 
   return (
-    <header className={`navbar ${mobileOpen ? 'mobile-open' : ''}`}>
+    <header
+      className={`navbar ${mobileOpen ? 'mobile-open' : ''} ${
+        isEventsListingPage ? 'events-listing-navbar' : ''
+      }`}
+    >
       <div className="navbar-container">
         <Link href="/" className="navbar-logo" onClick={closeAllMenus}>
           <Image src="/assets/logo/logo2.png" alt="CORE Media" width={150} height={100} priority />

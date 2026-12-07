@@ -9,6 +9,7 @@ type CountryCodeSelectProps = {
   onChange: (country: Country | undefined) => void;
   disabled?: boolean;
   id?: string;
+  shortCountryNames?: boolean;
 };
 
 export function getDialCodeFromCountry(country: Country | undefined): string {
@@ -25,20 +26,31 @@ export default function CountryCodeSelect({
   onChange,
   disabled,
   id,
+  shortCountryNames = false,
 }: CountryCodeSelectProps) {
-  const options = useMemo(
-    () =>
-      getCountries().map((country: Country) => {
-        const dialCode = getDialCodeFromCountry(country);
-        const label = (en as Record<string, string>)[country] ?? country;
-        return {
-          country,
-          dialCode,
-          label: `${label} (${dialCode})`,
-        };
-      }),
-    [],
-  );
+  const options = useMemo(() => {
+    const countryOptions = getCountries().map((country: Country) => {
+      const dialCode = getDialCodeFromCountry(country);
+      const countryLabel = shortCountryNames
+        ? country === 'AE'
+          ? 'UAE'
+          : country
+        : ((en as Record<string, string>)[country] ?? country);
+
+      return {
+        country,
+        dialCode,
+        countryLabel,
+        label: `${countryLabel} (${dialCode})`,
+      };
+    });
+
+    return shortCountryNames
+      ? countryOptions.sort((first, second) =>
+          first.countryLabel.localeCompare(second.countryLabel),
+        )
+      : countryOptions;
+  }, [shortCountryNames]);
 
   return (
     <select

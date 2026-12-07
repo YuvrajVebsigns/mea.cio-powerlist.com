@@ -2,16 +2,21 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Phone, Mail, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaXTwitter } from 'react-icons/fa6';
 import { useState } from 'react';
 import { submitSubscription } from '@/services/subscribers.service';
+import { useWebsiteEvents } from '@/hooks/useWebsiteEvents';
+import { isMeaCioPowerlistEvent } from '@/services/events.service';
 
 export default function Footer() {
+  const { data: events, isLoading: eventsLoading } = useWebsiteEvents();
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const hasVisibleEvents =
+    !eventsLoading && events?.some((event) => !isMeaCioPowerlistEvent(event));
 
   const handleSubscribe = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -94,9 +99,11 @@ export default function Footer() {
                   <Link href="/blog">Blogs</Link>
                 </li>
 
-                <li>
-                  <Link href="/events">Event</Link>
-                </li>
+                {hasVisibleEvents ? (
+                  <li>
+                    <Link href="/events">Event</Link>
+                  </li>
+                ) : null}
               </ul>
             </div>
 
@@ -156,19 +163,18 @@ export default function Footer() {
         <div className="footer-container footer-bottom-wrapper">
           {/* CONTACT */}
           <div className="footer-contact">
-            <a href="tel:+917506035537" className="footer-contact-item">
+            {/* <a href="tel:+917506035537" className="footer-contact-item">
               <span className="footer-contact-icon">
                 <Phone size={15} />
               </span>
-
               <span className="footer-contact-text">+91 7506035537</span>
-            </a>
+            </a> */}
 
             <div className="footer-contact-item">
               {/* <span className="footer-contact-icon">
                 <Mail size={15} />
               </span> */}
-
+              {/* 
               <a
                 href="https://mail.google.com/mail/?view=cm&fs=1&to=contact@core-mediagroup.com&su=Enquiry"
                 target="_blank"
@@ -180,7 +186,7 @@ export default function Footer() {
                 </span>
 
                 <span className="footer-contact-text">contact@core-mediagroup.com</span>
-              </a>
+              </a> */}
             </div>
           </div>
 

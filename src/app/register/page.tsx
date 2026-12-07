@@ -316,7 +316,11 @@ import { useEffect, useState } from 'react';
 import type { Country } from 'react-phone-number-input';
 import CountryCodeSelect, { getDialCodeFromCountry } from '@/components/CountryCodeSelect';
 import { submitAttendeeRegistration } from '@/services/attendees.service';
-import { fetchWebsiteEvents, WebsiteEvent } from '@/services/events.service';
+import {
+  fetchWebsiteEvents,
+  isMeaCioPowerlistEvent,
+  WebsiteEvent,
+} from '@/services/events.service';
 
 type EventItem = WebsiteEvent;
 
@@ -349,7 +353,16 @@ export default function RegisterPage() {
       try {
         const data = await fetchWebsiteEvents();
         if (isMounted) {
-          setEvents(Array.isArray(data) ? data : []);
+          const loadedEvents = Array.isArray(data) ? data : [];
+          const requestedEventId = new URLSearchParams(window.location.search).get('event');
+          const requestedEvent = requestedEventId
+            ? loadedEvents.find((event) => event.id === requestedEventId)
+            : undefined;
+
+          setEvents(loadedEvents);
+          setSelectedEvent(
+            requestedEvent?.id ?? loadedEvents.find(isMeaCioPowerlistEvent)?.id ?? '',
+          );
         }
       } catch {
         if (isMounted) {
@@ -449,7 +462,7 @@ export default function RegisterPage() {
       setCountry('IN');
       setPhone('');
       setOrganization('');
-      setSelectedEvent('');
+      setSelectedEvent(events.find(isMeaCioPowerlistEvent)?.id ?? '');
       setErrors({});
     } catch (err) {
       setPopupMessage(err instanceof Error ? err.message : 'Network error. Please try again.');
@@ -644,7 +657,7 @@ export default function RegisterPage() {
 
                     {events.map((ev) => (
                       <option key={ev.id} value={ev.id}>
-                        {ev.title}
+                        {String(ev.title ?? ev.name ?? ev.eventName ?? 'Event')}
                       </option>
                     ))}
                   </select>

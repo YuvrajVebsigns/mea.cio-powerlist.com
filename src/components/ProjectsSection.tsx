@@ -3,9 +3,14 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
-import { useState, useEffect } from 'react';
 import { useScrollAnimation } from '@/hooks/useScrollAnimation';
-import { fetchWebsiteEvents, WebsiteEvent } from '@/services/events.service';
+import { useWebsiteEvents } from '@/hooks/useWebsiteEvents';
+import {
+  getWebsiteEventImage,
+  getWebsiteEventSlug,
+  isMeaCioPowerlistEvent,
+  WebsiteEvent,
+} from '@/services/events.service';
 
 // function getStoredWebsiteId(): string | undefined {
 //   if (typeof window === 'undefined') return undefined;
@@ -29,16 +34,7 @@ import { fetchWebsiteEvents, WebsiteEvent } from '@/services/events.service';
 export default function ProjectsSection() {
   // const [activeVideo, setActiveVideo] = useState<number | null>(null);
 
-  const [events, setEvents] = useState<WebsiteEvent[] | null>(null);
-
-  useEffect(() => {
-    fetchWebsiteEvents()
-      .then((data) => {
-        if (Array.isArray(data) && data.length) setEvents(data);
-        else setEvents([]);
-      })
-      .catch(() => setEvents([]));
-  }, []);
+  const { data: events, isLoading } = useWebsiteEvents();
 
   // const videos = [
   //   {
@@ -64,6 +60,10 @@ export default function ProjectsSection() {
     initialTransform: 'translateX(40px)',
     threshold: 0.12,
   });
+
+  const visibleEvents = events?.filter((item) => !isMeaCioPowerlistEvent(item)).slice(0, 2) ?? [];
+
+  if (isLoading || visibleEvents.length === 0) return null;
 
   // const videoLeftRef = useScrollAnimation<HTMLDivElement>({
   //   animationClass: 'animate-fade-in-left',
@@ -107,51 +107,42 @@ export default function ProjectsSection() {
         </div>
 
         <div className="project-grid">
-          {events === null ? (
-            <div className="events-loading">Loading events…</div>
-          ) : events.length === 0 ? (
-            <div className="events-empty">No events available.</div>
-          ) : (
-            // show only the first two events
-            events.slice(0, 2).map((item: WebsiteEvent, index: number) => {
-              const title = String(
-                item.title ??
-                  (item['name'] as unknown) ??
-                  (item['eventName'] as unknown) ??
-                  'Event',
-              );
-              const slug =
-                item.id && typeof item.id === 'string'
-                  ? String(item.id)
-                  : title
-                      .toLowerCase()
-                      .replace(/\s+/g, '-')
-                      .replace(/[^a-z0-9-]/g, '');
+          {visibleEvents.map((item: WebsiteEvent, index: number) => {
+            const title = String(
+              item.title ?? (item['name'] as unknown) ?? (item['eventName'] as unknown) ?? 'Event',
+            );
+            const slug = getWebsiteEventSlug(item);
 
-              const imageSrc = String(
-                item.image ?? item.heroImage ?? item.banner ?? '/assets/blogs/blog-1.webp',
-              );
-              const category = String(item.category ?? 'Events');
+            const imageSrc = getWebsiteEventImage(item);
+            const category = String(item.category ?? 'Events');
 
-              return (
-                <Link key={slug} href={`/events/${slug}`}>
-                  <div className="project-card" ref={index === 0 ? customLeftRef : customRightRef}>
-                    <div className="project-image-wrap">
-                      <Image src={imageSrc} alt={title} fill className="project-image" />
-                    </div>
+            return (
+              <Link key={item.id || slug} href={`/events/${encodeURIComponent(slug)}`}>
+                <div
+                  className="project-card project-event-card"
+                  ref={index === 0 ? customLeftRef : customRightRef}
+                >
+                  <div className="project-image-wrap">
+                    <Image
+                      src={imageSrc}
+                      alt={title}
+                      fill
+                      className="project-image project-event-image"
+                      unoptimized
+                    />
+                  </div>
 
-                    <div className="project-overlay">
-                      <span className="project-category">{category}</span>
+                  <div className="project-overlay">
+                    <span className="project-category">{category}</span>
 
-                      <div className="project-content">
-                        <h3>{title}</h3>
-                      </div>
+                    <div className="project-content">
+                      <h3>{title}</h3>
                     </div>
                   </div>
-                </Link>
-              );
-            })
-          )}
+                </div>
+              </Link>
+            );
+          })}
         </div>
         {/* 
         <div className="project-top-bar">

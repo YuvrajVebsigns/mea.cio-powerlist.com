@@ -574,24 +574,26 @@ import type { Country } from 'react-phone-number-input';
 import type { NominationLookupOption } from '@/types/nominations.types';
 
 const MIDDLE_EAST_COUNTRY_CODES = [
-  { country: 'Bahrain', code: '+973' },
-  { country: 'Cyprus', code: '+357' },
-  { country: 'Egypt', code: '+20' },
-  { country: 'Iran', code: '+98' },
-  { country: 'Iraq', code: '+964' },
-  { country: 'Israel', code: '+972' },
-  { country: 'Jordan', code: '+962' },
-  { country: 'Kuwait', code: '+965' },
-  { country: 'Lebanon', code: '+961' },
-  { country: 'Oman', code: '+968' },
-  { country: 'Palestine', code: '+970' },
-  { country: 'Qatar', code: '+974' },
-  { country: 'Saudi Arabia', code: '+966' },
-  { country: 'Syria', code: '+963' },
-  { country: 'Turkey', code: '+90' },
-  { country: 'United Arab Emirates', code: '+971' },
-  { country: 'Yemen', code: '+967' },
+  { country: 'Bahrain', shortName: 'BH', code: '+973' },
+  { country: 'Cyprus', shortName: 'CY', code: '+357' },
+  { country: 'Egypt', shortName: 'EG', code: '+20' },
+  { country: 'Israel', shortName: 'IL', code: '+972' },
+  { country: 'Iraq', shortName: 'IQ', code: '+964' },
+  { country: 'Iran', shortName: 'IR', code: '+98' },
+  { country: 'Jordan', shortName: 'JO', code: '+962' },
+  { country: 'Kuwait', shortName: 'KW', code: '+965' },
+  { country: 'Lebanon', shortName: 'LB', code: '+961' },
+  { country: 'Oman', shortName: 'OM', code: '+968' },
+  { country: 'Palestine', shortName: 'PS', code: '+970' },
+  { country: 'Qatar', shortName: 'QA', code: '+974' },
+  { country: 'Saudi Arabia', shortName: 'SA', code: '+966' },
+  { country: 'Syria', shortName: 'SY', code: '+963' },
+  { country: 'Turkey', shortName: 'TR', code: '+90' },
+  { country: 'United Arab Emirates', shortName: 'UAE', code: '+971' },
+  { country: 'Yemen', shortName: 'YE', code: '+967' },
 ] as const;
+
+const REQUIRED_FIELDS_MESSAGE = 'Please fill in all required fields.';
 
 type CIOEntry = {
   categoryId: string;
@@ -860,7 +862,7 @@ export default function NominatePage() {
     let hasErrors = false;
 
     if (!nominatorName.trim()) {
-      nextErrors.nominatorName = "CIO's name is required.";
+      nextErrors.nominatorName = 'Nominator name is required.';
       hasErrors = true;
     } else if (!nameRegex.test(nominatorName)) {
       nextErrors.nominatorName = 'Only alphabets are allowed.';
@@ -904,12 +906,12 @@ export default function NominatePage() {
       }
 
       if (!c.subcategory.trim()) {
-        currentCioErrors.subcategory = 'SubCategory is required.';
+        currentCioErrors.subcategory = 'Please select a subcategory.';
         hasErrors = true;
       }
 
       if (!c.name.trim()) {
-        currentCioErrors.name = 'Vendor name is required.';
+        currentCioErrors.name = 'CIO name is required.';
         hasErrors = true;
       } else if (!nameRegex.test(c.name)) {
         currentCioErrors.name = 'Only alphabets are allowed.';
@@ -917,7 +919,7 @@ export default function NominatePage() {
       }
 
       if (!c.company.trim()) {
-        currentCioErrors.company = 'Vendor company is required.';
+        currentCioErrors.company = 'CIO company is required.';
         hasErrors = true;
       }
 
@@ -946,7 +948,7 @@ export default function NominatePage() {
     setErrors(nextErrors);
 
     if (hasErrors) {
-      setStatus('Please fix the errors marked in the form below.');
+      setStatus(REQUIRED_FIELDS_MESSAGE);
       return;
     }
 
@@ -1156,9 +1158,9 @@ export default function NominatePage() {
                       onChange={(e) => setNominatorCountryCode(e.target.value)}
                       className="nominate-input-field"
                     >
-                      {MIDDLE_EAST_COUNTRY_CODES.map(({ country, code }) => (
+                      {MIDDLE_EAST_COUNTRY_CODES.map(({ country, shortName, code }) => (
                         <option key={country} value={code}>
-                          {country} ({code})
+                          {shortName} ({code})
                         </option>
                       ))}
                     </select>
@@ -1221,7 +1223,7 @@ export default function NominatePage() {
 
                         <div className="nominate-fieldset">
                           <div className="nominate-label">
-                            <span>Recommended ICT Vendor by Category *</span>
+                            <span>Nominated CIO by Category *</span>
                             <CustomDropdownSelect
                               ariaLabel={`Recommended ICT Vendor by Category ${idx + 1}`}
                               value={c.categoryId}
@@ -1261,7 +1263,7 @@ export default function NominatePage() {
                           </div>
 
                           <div className="nominate-label">
-                            <span>SubCategory *</span>
+                            <span>Nominated CIO by Subcategory *</span>
                             <CustomDropdownSelect
                               ariaLabel={`SubCategory for ICT Vendor ${idx + 1}`}
                               value={c.subcategory}
@@ -1315,7 +1317,7 @@ export default function NominatePage() {
                           </div>
 
                           <label className="nominate-label">
-                            <span>ICT Vendor Contact Name *</span>
+                            <span>CIO Contact Name *</span>
                             <input
                               value={c.name}
                               onChange={(e) =>
@@ -1330,7 +1332,7 @@ export default function NominatePage() {
                           </label>
 
                           <label className="nominate-label">
-                            <span>ICT Vendor Company Name *</span>
+                            <span>CIO Company Name *</span>
                             <input
                               value={c.company}
                               onChange={(e) => updateCio(idx, 'company', e.target.value)}
@@ -1347,6 +1349,7 @@ export default function NominatePage() {
                             <CountryCodeSelect
                               value={c.countryCode}
                               onChange={(country) => updateCio(idx, 'countryCode', country ?? 'AE')}
+                              shortCountryNames
                             />
                           </label>
 
@@ -1403,7 +1406,12 @@ export default function NominatePage() {
 
         <div className="nominate-submit-row">
           {status && (
-            <p className="registration-status" style={{ marginBottom: '15px', color: 'red' }}>
+            <p
+              className={`registration-status ${
+                status === REQUIRED_FIELDS_MESSAGE ? 'nominate-required-fields-message' : ''
+              }`}
+              role="alert"
+            >
               {status}
             </p>
           )}

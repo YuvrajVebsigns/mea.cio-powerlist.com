@@ -37,6 +37,7 @@ function getHeroImage(page: WebsitePage) {
 export default function HeroSection() {
   const [banner, setBanner] = useState<{ src: string; alt: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isBannerLoaded, setIsBannerLoaded] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -67,7 +68,12 @@ export default function HeroSection() {
   }, []);
 
   return (
-    <section className="hero-section" aria-busy={!banner && !error}>
+    <section className="hero-section" aria-busy={!isBannerLoaded && !error}>
+      {!isBannerLoaded && !error ? (
+        <div className="home-hero-loading" role="status" aria-label="Loading homepage">
+          <span className="home-hero-loading-spinner" aria-hidden="true" />
+        </div>
+      ) : null}
       {banner ? (
         <div className="hero-image-only animate__animated animate__jackInTheBox">
           <Image
@@ -78,6 +84,7 @@ export default function HeroSection() {
             priority
             className="hero-image"
             unoptimized
+            onLoad={() => setIsBannerLoaded(true)}
             onError={() => {
               setBanner(null);
               setError('The hero banner image could not be displayed.');

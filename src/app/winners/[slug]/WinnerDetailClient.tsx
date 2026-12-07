@@ -323,7 +323,7 @@ export default function WinnerDetailClient({ slug, kicker }: WinnerDetailClientP
       <main className="winners-detail-page">
         <section className="winners-detail-card">
           <p className="winners-kicker">Loading winner...</p>
-          <p>Fetching page data for {slug}.</p>
+          {/* <p>Fetching page data for {slug}.</p> */}
         </section>
       </main>
     );
@@ -454,10 +454,10 @@ export default function WinnerDetailClient({ slug, kicker }: WinnerDetailClientP
       <section className="winners-detail-card">
         <p className="winners-kicker">{kicker ?? 'Winners'}</p>
         <h1>{page.title}</h1>
-        <p>
+        {/* <p>
           Showcasing exceptional leaders who are driving digital transformation, business growth,
           and innovation across industries.
-        </p>
+        </p> */}
 
         {page.shortDescription ? (
           <p className="winners-detail-summary">{page.shortDescription}</p>

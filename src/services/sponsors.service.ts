@@ -50,7 +50,7 @@ export function normalizeSponsorRecord(raw: unknown): WebsiteSponsor | null {
     id,
     name: companyName || name || 'Sponsor',
     companyName,
-    logoUrl: getLogoUrl(raw.logo),
+    logoUrl: getLogoUrl(raw.logo) ?? getLogoUrl(raw.logoUrl),
     website: typeof raw.website === 'string' ? raw.website : undefined,
     tier: typeof raw.tier === 'string' ? raw.tier : undefined,
     description: typeof raw.description === 'string' ? raw.description : undefined,
