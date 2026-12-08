@@ -301,8 +301,9 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, Heart, MessageCircle } from 'lucide-react';
+import { ArrowUpRight, Heart } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import ApprovedBlogCommentCount from '@/components/ApprovedBlogCommentCount';
 import { useScrollAnimation } from '@/hooks/useScrollAnimation';
 import {
   FALLBACK_BLOG_IMAGE,
@@ -388,10 +389,6 @@ export default function BlogsSection() {
     return typeof blog.engagement?.likes === 'number' && blog.engagement.likes > 0
       ? blog.engagement.likes
       : 0;
-  }
-
-  function getCommentsCount(blog: WebsiteBlogItem) {
-    return typeof blog.engagement?.commentsCount === 'number' ? blog.engagement.commentsCount : 0;
   }
 
   async function handleLikeClick(e: React.MouseEvent<HTMLButtonElement>, blogId?: string) {
@@ -565,13 +562,10 @@ export default function BlogsSection() {
                         <span>{getLikesCount(blog)}</span>
                       </button>
 
-                      <span
+                      <ApprovedBlogCommentCount
+                        blogId={blog.id}
                         className="blogpage-engagement-item blog-comments-count"
-                        aria-label={`${getCommentsCount(blog)} comments`}
-                      >
-                        <MessageCircle size={14} />
-                        <span>{getCommentsCount(blog)}</span>
-                      </span>
+                      />
                     </span>
                   </div>
                 </div>
@@ -581,7 +575,7 @@ export default function BlogsSection() {
         </div>
 
         <div className="blogs-more">
-          <Link href="/blog" className="blogs-more-btn">
+          <Link href="/blog" className="blogs-more-btn" scroll>
             <span>More Blogs </span>
 
             <span className="blogs-more-icon">

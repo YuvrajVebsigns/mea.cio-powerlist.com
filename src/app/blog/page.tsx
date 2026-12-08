@@ -390,9 +390,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, ChevronRight, ChevronLeft, Heart, MessageCircle } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, ChevronLeft, Heart } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useScrollAnimation } from '@/hooks/useScrollAnimation';
+import ApprovedBlogCommentCount from '@/components/ApprovedBlogCommentCount';
 import BlogLoadingSpinner from '@/components/BlogLoadingSpinner';
 import {
   FALLBACK_BLOG_IMAGE,
@@ -429,9 +430,6 @@ function AnimatedBlogCard({ blog, index, variant = 'animate-fade-in' }: Animated
     typeof blog.engagement?.likes === 'number' && blog.engagement.likes > 0
       ? blog.engagement.likes
       : 0;
-
-  const commentsCount =
-    typeof blog.engagement?.commentsCount === 'number' ? blog.engagement.commentsCount : 0;
 
   const [localLikes, setLocalLikes] = useState<number>(likesCount);
   const [liked, setLiked] = useState<boolean>(false);
@@ -519,7 +517,7 @@ function AnimatedBlogCard({ blog, index, variant = 'animate-fade-in' }: Animated
     animationClass: variant,
     initialTransform,
     threshold: 0.12,
-    once: false,
+    once: true,
   });
   const authorName = getWebsiteBlogAuthorName(blog);
   const description = getBlogDescription(blog);
@@ -573,10 +571,7 @@ function AnimatedBlogCard({ blog, index, variant = 'animate-fade-in' }: Animated
               <span>{localLikes}</span>
             </button>
 
-            <span className="blogpage-engagement-item" aria-label={`${commentsCount} comments`}>
-              <MessageCircle size={14} />
-              <span>{commentsCount}</span>
-            </span>
+            <ApprovedBlogCommentCount blogId={blog.id} className="blogpage-engagement-item" />
           </span>
         </div>
       </div>
@@ -594,6 +589,10 @@ export default function BlogPage() {
   const [limit] = useState<number>(10);
   const CLIENT_PAGINATION_THRESHOLD = 200;
   const [totalPages, setTotalPages] = useState<number>(1);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, []);
 
   const heroMediaRef = useScrollAnimation<HTMLDivElement>({
     animationClass: 'animate-fade-in-right',

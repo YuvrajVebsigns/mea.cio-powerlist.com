@@ -13,6 +13,12 @@ import {
 
 type EventModeFilter = 'All' | 'Online' | 'Offline';
 
+const EMPTY_EVENT_STATES: Record<EventModeFilter, { src: string; alt: string }> = {
+  All: { src: '/assets/events/noevents.webp', alt: 'No events available' },
+  Online: { src: '/assets/events/Online-Events.png', alt: 'No online events available' },
+  Offline: { src: '/assets/events/Offline-Events.png', alt: 'No offline events available' },
+};
+
 function getEventValue(event: WebsiteEvent, keys: string[]): string | undefined {
   for (const key of keys) {
     const value = event[key];
@@ -33,7 +39,14 @@ function getEventMode(event: WebsiteEvent): Exclude<EventModeFilter, 'All'> | un
   if (typeof isOnline === 'boolean') return isOnline ? 'Online' : 'Offline';
 
   const mode = String(
-    getEventValue(event, ['mode', 'eventMode', 'format', 'attendanceMode', 'deliveryMode']) ?? '',
+    getEventValue(event, [
+      'type',
+      'mode',
+      'eventMode',
+      'format',
+      'attendanceMode',
+      'deliveryMode',
+    ]) ?? '',
   ).toLowerCase();
 
   if (/\bonline\b|\bvirtual\b|\bwebinar\b/.test(mode)) return 'Online';
@@ -83,42 +96,29 @@ export default function EventsPage() {
       if (modeFilter === 'All') return true;
       return getEventMode(event) === modeFilter;
     }) ?? null;
+  const emptyEventState = EMPTY_EVENT_STATES[modeFilter];
 
   return (
     <>
-      <section className="events-index-hero">
-        <div className="events-index-stage" aria-hidden="true">
-          <div className="events-index-spotlights">
-            <span />
-            <span />
-            <span />
-            <span />
-          </div>
-          <div className="events-index-stage-screen">CONNECT. ENGAGE. GROW.</div>
-          <div className="events-index-stage-platform" />
-          <div className="events-index-stage-floor" />
-        </div>
-        <div className="events-index-hero-content">
-          <div className="events-index-brand">CORE | EVENTS</div>
-          <h1>
-            Event <span>Highlights</span>
-          </h1>
-          <p>Where technology leaders connect and ideas take shape.</p>
-          <div className="events-index-breadcrumb">
-            <Link href="/" className="blog-breadcrumb-home">
-              <Image
-                src="/assets/home/home.png"
-                alt="Home"
-                width={16}
-                height={16}
-                className="blog-home-icon"
-              />
-              <span>Home</span>
-            </Link>
-            <span aria-hidden="true">&gt;</span>
-            <span>Events</span>
-          </div>
-        </div>
+      <section className="events-index-hero" aria-label="Event highlights">
+        <Image
+          src="/assets/events/Event-banner.webp"
+          alt="CORE Event Highlights. Where technology leaders connect and ideas take shape."
+          fill
+          priority
+          sizes="(max-width: 620px) calc(100vw - 20px), (max-width: 1530px) calc(100vw - 30px), 1500px"
+          className="events-index-banner-image"
+        />
+        <nav className="events-index-breadcrumb" aria-label="Breadcrumb">
+          <Link href="/" className="events-index-breadcrumb-home">
+            <Image src="/assets/home/home.png" alt="" width={16} height={16} />
+            <span>Home</span>
+          </Link>
+          <span aria-hidden="true">&gt;</span>
+          <span className="events-index-breadcrumb-current" aria-current="page">
+            Event
+          </span>
+        </nav>
       </section>
 
       <section className="events-index-section" aria-label="Browse events">
@@ -158,21 +158,19 @@ export default function EventsPage() {
                   <Link
                     key={item.id || slug}
                     href={`/events/${encodeURIComponent(slug)}`}
-                    className="events-page-card-link"
+                    className="project-event-link"
+                    aria-label={`View event details for ${title}`}
                   >
-                    <article className="events-page-card">
-                      <div className="events-page-card-image">
+                    <article className="project-card project-event-card">
+                      <div className="project-image-wrap project-event-image-wrap">
                         <Image
                           src={imageSrc}
                           alt={title}
                           fill
-                          sizes="(max-width: 620px) 100vw, (max-width: 1000px) 50vw, 40vw"
-                          className="events-page-card-photo"
+                          sizes="(max-width: 620px) 100vw, 50vw"
+                          className="project-image project-event-image"
                           unoptimized
                         />
-                        <div className="events-page-card-overlay">
-                          <h2>{title}</h2>
-                        </div>
                       </div>
                     </article>
                   </Link>
@@ -181,17 +179,13 @@ export default function EventsPage() {
             </div>
           ) : (
             <div className="events-empty">
-              {modeFilter === 'All' ? (
-                <Image
-                  src="/assets/events/noevents.webp"
-                  alt="No events available"
-                  width={400}
-                  height={400}
-                  className="events-empty-image"
-                />
-              ) : (
-                <p>No {modeFilter.toLowerCase()} events are available.</p>
-              )}
+              <Image
+                src={emptyEventState.src}
+                alt={emptyEventState.alt}
+                width={400}
+                height={400}
+                className="events-empty-image"
+              />
             </div>
           )}
         </div>

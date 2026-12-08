@@ -91,7 +91,10 @@ function SpeakerProfileCard({ profile }: { profile: unknown }) {
       : {};
 
   return (
-    <article className="winner-profile-card winner-profile-card--red speaker-profile-card">
+    <article
+      className="winner-profile-card winner-profile-card--red speaker-profile-card"
+      tabIndex={0}
+    >
       <div className="winner-profile-media">
         <img
           src={
@@ -106,11 +109,13 @@ function SpeakerProfileCard({ profile }: { profile: unknown }) {
 
       <div className="winner-profile-body">
         <h3>{typeof entry.author === 'string' ? entry.author : 'Speaker Name'}</h3>
-        <p className="winner-profile-category">
-          {typeof entry.role === 'string' && entry.role
-            ? ` ${entry.role.trim()}`
-            : 'Company info unavailable'}
-        </p>
+        <div className="speaker-profile-role">
+          <p className="winner-profile-category">
+            {typeof entry.role === 'string' && entry.role
+              ? ` ${entry.role.trim()}`
+              : 'Company info unavailable'}
+          </p>
+        </div>
         {typeof entry.quote === 'string' && entry.quote ? (
           <p className="winner-profile-company">{entry.quote}</p>
         ) : null}
@@ -237,7 +242,7 @@ export default function SpeakerDetailClient({ slug }: SpeakerDetailClientProps) 
               {/* <h3>Speakers 2025</h3> */}
             </div>
 
-            <div className="winner-section-grid">
+            <div className="winner-section-grid speaker-profile-grid">
               {section.speakers.map((profile, index) => (
                 <SpeakerProfileCard key={`${section.title}-${index}`} profile={profile} />
               ))}
@@ -257,7 +262,7 @@ export default function SpeakerDetailClient({ slug }: SpeakerDetailClientProps) 
             <span>{section.speakers.length} partners</span>
           </div>
 
-          <div className="winner-section-grid">
+          <div className="winner-section-grid speaker-profile-grid">
             {section.speakers.map((profile, index) => (
               <SpeakerProfileCard key={`partner-${section.title}-${index}`} profile={profile} />
             ))}

@@ -247,11 +247,16 @@ function WinnerCard({
   index: number;
 }) {
   const entry = testimonial as Record<string, unknown>;
+  const author = typeof entry.author === 'string' ? entry.author : 'Winner Name';
+  const role = typeof entry.role === 'string' ? entry.role.trim() : 'Winner';
+  const quote = typeof entry.quote === 'string' ? entry.quote.trim() : '';
 
   return (
     <article
       key={`${sectionTitle}-${index}`}
       className="winner-profile-card winner-profile-card--red"
+      tabIndex={0}
+      aria-label={`${author}, ${role}`}
     >
       <div className="winner-profile-media">
         <img
@@ -266,15 +271,11 @@ function WinnerCard({
       </div>
 
       <div className="winner-profile-body">
-        <h3>{typeof entry.author === 'string' ? entry.author : 'Winner Name'}</h3>
+        <h3>{author}</h3>
 
-        <p className="winner-profile-category">
-          {typeof entry.role === 'string' ? entry.role.trim() : 'Winner'}
-        </p>
+        <p className="winner-profile-category">{role}</p>
 
-        {typeof entry.quote === 'string' && entry.quote ? (
-          <p className="winner-profile-company">{entry.quote}</p>
-        ) : null}
+        {quote ? <blockquote className="winner-profile-company">{quote}</blockquote> : null}
       </div>
     </article>
   );

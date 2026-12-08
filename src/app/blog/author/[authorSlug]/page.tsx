@@ -2,9 +2,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpRight, Heart, MessageCircle } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Heart } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import ApprovedBlogCommentCount from '@/components/ApprovedBlogCommentCount';
 import BlogLoadingSpinner from '@/components/BlogLoadingSpinner';
 import {
   FALLBACK_BLOG_IMAGE,
@@ -60,8 +61,6 @@ function AuthorPostCard({ post, authorName }: { post: WebsiteBlogItem; authorNam
     typeof post.engagement?.likes === 'number' && post.engagement.likes > 0
       ? post.engagement.likes
       : 0;
-  const commentsCount =
-    typeof post.engagement?.commentsCount === 'number' ? post.engagement.commentsCount : 0;
   const [likesCount, setLikesCount] = useState(initialLikes);
   const [isLiked, setIsLiked] = useState(false);
 
@@ -136,10 +135,10 @@ function AuthorPostCard({ post, authorName }: { post: WebsiteBlogItem; authorNam
               <Heart size={14} fill={isLiked ? 'currentColor' : 'none'} aria-hidden="true" />
               <span>{likesCount}</span>
             </button>
-            <span aria-label={`${commentsCount} comments`}>
-              <MessageCircle size={14} aria-hidden="true" />
-              {commentsCount}
-            </span>
+            <ApprovedBlogCommentCount
+              blogId={post.id}
+              className="blog-author-archive-comment-count"
+            />
           </div>
         </div>
       </div>

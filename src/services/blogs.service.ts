@@ -956,6 +956,11 @@ export async function fetchWebsiteBlogComments(blogId: string) {
   }
 }
 
+export async function fetchApprovedWebsiteBlogCommentCount(blogId: string): Promise<number> {
+  const response = await fetchWebsiteBlogComments(blogId);
+  return response.data.filter((comment) => comment.isApproved !== false).length;
+}
+
 export async function submitWebsiteBlogComment(blogId: string, payload: SubmitBlogCommentInput) {
   if (!blogId) {
     return {

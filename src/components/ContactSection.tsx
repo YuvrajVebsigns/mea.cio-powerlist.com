@@ -1051,22 +1051,6 @@ export default function ContactSection() {
                         : 'I’m human'}
                   </button>
                 )}
-
-                {/* =================================================
-                    REFRESH BUTTON
-                ================================================== */}
-
-                {captchaStatus === 'verified' && (
-                  <button
-                    type="button"
-                    className="captcha-refresh-icon-button"
-                    onClick={resetTurnstile}
-                    disabled={isRefreshingCaptcha || isSubmitting}
-                    aria-label="Refresh CAPTCHA"
-                  >
-                    <RefreshCw size={18} className={isRefreshingCaptcha ? 'captcha-spin' : ''} />
-                  </button>
-                )}
               </div>
 
               {/* =================================================

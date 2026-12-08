@@ -3,15 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import {
-  ArrowRight,
-  ArrowUpLeft,
-  ArrowUpRight,
-  CalendarDays,
-  Link2,
-  MessageCircle,
-  X,
-} from 'lucide-react';
+import { ArrowRight, ArrowUpLeft, ArrowUpRight, CalendarDays, Link2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { FaFacebookF, FaInstagram, FaWhatsapp, FaXTwitter } from 'react-icons/fa6';
 import useScrollAnimation from '../../../hooks/useScrollAnimation';
@@ -527,7 +519,7 @@ export default function BlogDetailsPage() {
                 <button
                   type="button"
                   ref={commentsButtonRef}
-                  className="blog-detail-comments-toggle"
+                  // className="blog-detail-comments-toggle"
                   aria-label={showComments ? 'Hide comments' : 'Show comments'}
                   aria-expanded={showComments}
                   aria-controls="blog-comments-card"
@@ -536,7 +528,12 @@ export default function BlogDetailsPage() {
                     setShowComments((current) => !current);
                   }}
                 >
-                  <MessageCircle size={20} aria-hidden="true" />
+                  <Image
+                    src="/assets/blogs/blog-comments-button.webp"
+                    alt=""
+                    width={60}
+                    height={60}
+                  />
                 </button>
               </div>
             </div>

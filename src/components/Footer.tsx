@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Send } from 'lucide-react';
+import { Send, X } from 'lucide-react';
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaXTwitter } from 'react-icons/fa6';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { submitSubscription } from '@/services/subscribers.service';
 import { useWebsiteEvents } from '@/hooks/useWebsiteEvents';
 import { isMeaCioPowerlistEvent } from '@/services/events.service';
@@ -17,6 +17,13 @@ export default function Footer() {
   const [success, setSuccess] = useState(false);
   const hasVisibleEvents =
     !eventsLoading && events?.some((event) => !isMeaCioPowerlistEvent(event));
+
+  useEffect(() => {
+    if (!success) return;
+
+    const timeoutId = window.setTimeout(() => setSuccess(false), 5000);
+    return () => window.clearTimeout(timeoutId);
+  }, [success]);
 
   const handleSubscribe = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -41,8 +48,6 @@ export default function Footer() {
       await submitSubscription({ email });
       setSuccess(true);
       setEmail('');
-      // Clear success message after 5 seconds
-      setTimeout(() => setSuccess(false), 5000);
     } catch (err: unknown) {
       const errorMessage =
         err instanceof Error ? err.message : 'Failed to subscribe. Please try again.';
@@ -134,7 +139,19 @@ export default function Footer() {
 
               {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
 
-              {success && <p className="text-green-500 text-sm mt-2">Subscribed successfully!</p>}
+              {success ? (
+                <div className="footer-success-message" role="status" aria-live="polite">
+                  <span>Subscribed successfully!</span>
+                  <button
+                    type="button"
+                    className="footer-success-dismiss"
+                    aria-label="Dismiss success message"
+                    onClick={() => setSuccess(false)}
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              ) : null}
 
               {/* <br /> */}
               {/* <h2 className="footer-description1">Office Address</h2> */}
@@ -154,83 +171,48 @@ export default function Footer() {
                 </span>
               </label> */}
             </div>
-          </div>
-        </div>
-      </div>
+            <div className="footer-bottom-wrapper">
+              <div className="footer-socials">
+                <a
+                  href="https://www.facebook.com/coremediaindia/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                >
+                  <FaFacebookF />
+                </a>
 
-      {/* FOOTER BOTTOM */}
-      <div className="footer-bottom">
-        <div className="footer-container footer-bottom-wrapper">
-          {/* CONTACT */}
-          <div className="footer-contact">
-            {/* <a href="tel:+917506035537" className="footer-contact-item">
-              <span className="footer-contact-icon">
-                <Phone size={15} />
-              </span>
-              <span className="footer-contact-text">+91 7506035537</span>
-            </a> */}
+                <a
+                  href="https://www.instagram.com/core_media_/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                >
+                  <FaInstagram />
+                </a>
 
-            <div className="footer-contact-item">
-              {/* <span className="footer-contact-icon">
-                <Mail size={15} />
-              </span> */}
-              {/* 
-              <a
-                href="https://mail.google.com/mail/?view=cm&fs=1&to=contact@core-mediagroup.com&su=Enquiry"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="footer-contact-item"
-              >
-                <span className="footer-contact-icon">
-                  <Mail size={15} />
-                </span>
+                <a
+                  href="https://x.com/CIOChoice"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Twitter"
+                >
+                  <FaXTwitter />
+                </a>
 
-                <span className="footer-contact-text">contact@core-mediagroup.com</span>
-              </a> */}
+                <a
+                  href="https://www.linkedin.com/company/core-mediagroup/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="LinkedIn"
+                >
+                  <FaLinkedinIn />
+                </a>
+              </div>
+
+              <div className="footer-copy">Copyright © 2026 CORE Media. All Rights Reserved.</div>
             </div>
           </div>
-
-          {/* SOCIAL */}
-          <div className="footer-socials">
-            <a
-              href="https://www.facebook.com/coremediaindia/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Facebook"
-            >
-              <FaFacebookF />
-            </a>
-
-            <a
-              href="https://www.instagram.com/core_media_/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram"
-            >
-              <FaInstagram />
-            </a>
-
-            <a
-              href="https://x.com/CIOChoice"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Twitter"
-            >
-              <FaXTwitter />
-            </a>
-
-            <a
-              href="https://www.linkedin.com/company/core-mediagroup/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="LinkedIn"
-            >
-              <FaLinkedinIn />
-            </a>
-          </div>
-
-          {/* COPYRIGHT */}
-          <div className="footer-copy">Copyright © 2026 CORE Media. All Rights Reserved.</div>
         </div>
       </div>
     </footer>

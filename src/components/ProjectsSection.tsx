@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
-import { useScrollAnimation } from '@/hooks/useScrollAnimation';
 import { useWebsiteEvents } from '@/hooks/useWebsiteEvents';
 import {
   getWebsiteEventImage,
@@ -48,18 +47,6 @@ export default function ProjectsSection() {
   //     videoUrl: 'https://www.youtube.com/embed/aQbU67vShTo',
   //   },
   // ];
-
-  const customLeftRef = useScrollAnimation<HTMLDivElement>({
-    animationClass: 'animate-fade-in-left',
-    initialTransform: 'translateX(-40px)',
-    threshold: 0.12,
-  });
-
-  const customRightRef = useScrollAnimation<HTMLDivElement>({
-    animationClass: 'animate-fade-in-right',
-    initialTransform: 'translateX(40px)',
-    threshold: 0.12,
-  });
 
   const visibleEvents = events?.filter((item) => !isMeaCioPowerlistEvent(item)).slice(0, 2) ?? [];
 
@@ -107,39 +94,35 @@ export default function ProjectsSection() {
         </div>
 
         <div className="project-grid">
-          {visibleEvents.map((item: WebsiteEvent, index: number) => {
+          {visibleEvents.map((item: WebsiteEvent) => {
             const title = String(
               item.title ?? (item['name'] as unknown) ?? (item['eventName'] as unknown) ?? 'Event',
             );
             const slug = getWebsiteEventSlug(item);
 
             const imageSrc = getWebsiteEventImage(item);
-            const category = String(item.category ?? 'Events');
 
             return (
-              <Link key={item.id || slug} href={`/events/${encodeURIComponent(slug)}`}>
-                <div
-                  className="project-card project-event-card"
-                  ref={index === 0 ? customLeftRef : customRightRef}
-                >
-                  <div className="project-image-wrap">
-                    <Image
-                      src={imageSrc}
-                      alt={title}
-                      fill
-                      className="project-image project-event-image"
-                      unoptimized
-                    />
-                  </div>
-
-                  <div className="project-overlay">
-                    <span className="project-category">{category}</span>
-
-                    <div className="project-content">
-                      <h3>{title}</h3>
+              <Link
+                key={item.id || slug}
+                href={`/events/${encodeURIComponent(slug)}`}
+                className="project-event-link"
+                aria-label={`View event details for ${title}`}
+              >
+                <article className="project-card project-event-card">
+                  <div className="project-image-wrap project-event-image-wrap">
+                    <div className="project-event-image-inset">
+                      <Image
+                        src={imageSrc}
+                        alt={title}
+                        fill
+                        className="project-image project-event-image"
+                        sizes="(max-width: 768px) 100vw, 50vw"
+                        unoptimized
+                      />
                     </div>
                   </div>
-                </div>
+                </article>
               </Link>
             );
           })}

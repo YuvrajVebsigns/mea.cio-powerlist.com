@@ -1,7 +1,7 @@
 export default function IconicCIO2024Page() {
   return (
     <main>
-      <section className="past-partners-section">
+      <section className="past-partners-section event-highlights-page">
         <div className="past-partners-container">
           <div className="past-partners-heading">
             <span className="past-partners-label">EVENT HIGHLIGHTS</span>
