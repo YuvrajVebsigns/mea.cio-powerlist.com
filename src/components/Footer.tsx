@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { Send, X } from 'lucide-react';
+import { Mail, Send, X } from 'lucide-react';
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaXTwitter } from 'react-icons/fa6';
 import { useEffect, useState } from 'react';
 import { submitSubscription } from '@/services/subscribers.service';
@@ -172,6 +172,20 @@ export default function Footer() {
               </label> */}
             </div>
             <div className="footer-bottom-wrapper">
+              <div className="footer-contact">
+                <a
+                  href="https://mail.google.com/mail/?view=cm&to=sales%40cxo-capital.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="footer-contact-item"
+                  aria-label="Email sales@cxo-capital.com using Gmail"
+                >
+                  <span className="footer-contact-icon">
+                    <Mail size={16} aria-hidden="true" />
+                  </span>
+                  <span className="footer-contact-text">sales@cxo-capital.com</span>
+                </a>
+              </div>
               <div className="footer-socials">
                 <a
                   href="https://www.facebook.com/coremediaindia/"
@@ -209,7 +223,6 @@ export default function Footer() {
                   <FaLinkedinIn />
                 </a>
               </div>
-
               <div className="footer-copy">Copyright © 2026 CORE Media. All Rights Reserved.</div>
             </div>
           </div>
