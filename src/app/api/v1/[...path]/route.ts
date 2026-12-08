@@ -1,23 +1,34 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const BACKEND_API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'https://ciopowerlist.com').replace(
-  /\/$/,
-  '',
-);
+const BACKEND_API_BASE = (
+  process.env.API_PROXY_BASE_URL?.trim() ||
+  process.env.NEXT_PUBLIC_API_URL?.trim() ||
+  'https://api.core-mediagroup.com'
+).replace(/\/+$/, '');
 
 function buildUpstreamUrl(request: NextRequest) {
   const requestUrl = new URL(request.url);
-  return `${BACKEND_API_BASE}${requestUrl.pathname}${requestUrl.search}`;
+  const upstreamUrl = new URL(BACKEND_API_BASE);
+  const apiVersionPath = '/api/v1';
+  const backendPath = upstreamUrl.pathname.replace(/\/+$/, '');
+  const requestPath = requestUrl.pathname;
+  const pathAfterApiVersion =
+    requestPath === apiVersionPath
+      ? ''
+      : requestPath.startsWith(`${apiVersionPath}/`)
+        ? requestPath.slice(apiVersionPath.length)
+        : requestPath;
+  const upstreamPath = backendPath.endsWith(apiVersionPath)
+    ? backendPath
+    : `${backendPath}${apiVersionPath}`;
+
+  upstreamUrl.pathname = `${upstreamPath}${pathAfterApiVersion}`;
+  upstreamUrl.search = requestUrl.search;
+
+  return upstreamUrl.toString();
 }
 
 async function proxyRequest(request: NextRequest) {
-  if (!BACKEND_API_BASE) {
-    return NextResponse.json(
-      { message: 'NEXT_PUBLIC_API_URL is not configured for the API proxy.' },
-      { status: 500 },
-    );
-  }
-
   const upstreamUrl = buildUpstreamUrl(request);
   const headers = new Headers(request.headers);
   headers.delete('host');
@@ -27,7 +38,8 @@ async function proxyRequest(request: NextRequest) {
   const init: RequestInit = {
     method: request.method,
     headers,
-    redirect: 'manual',
+    redirect: 'follow',
+    cache: 'no-store',
   };
 
   if (request.method !== 'GET' && request.method !== 'HEAD') {
